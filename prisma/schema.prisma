@@ -184,6 +184,7 @@ model EventResultTag {
   label          String
   isWinnerTag    Boolean  @default(false)
   rankingPoints  Int      @default(0)
+  awardCoefficient Float  @default(1.0)
   sortOrder      Int      @default(0)
 
   event          Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
