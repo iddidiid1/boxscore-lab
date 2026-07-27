@@ -92,6 +92,8 @@ Dark sports-editorial theme — "Editorial Scoreboard." Near-black Neutral Ambie
 - **Design-token changes start in `docs/DESIGN.md`.** Before adding, removing, or re-valuing any token, update `docs/DESIGN.md` first (it is the source of design intent), then mirror the change into `variables.css`. Never change one without the other — the two must stay in sync
 - Use semantic tokens named by purpose (e.g., `text`, `surface`, `border`, `action`, `status` roles) — not palette names tied to the current visual design
 - New or modified frontend code must not hard-code colors, font families, border radii, or repeated shadows when an appropriate token exists. Add or revise a semantic token when a genuinely shared role is missing
+- **Always prefer reusing an existing design token first.** Before writing any color/spacing/radius value, look for a token in `variables.css` that already fills that role and use it.
+- **Hard-coded hex color literals are forbidden** in feature/page/component styles (including design-proposal prototypes). If no suitable token exists, do not hardcode — add/extend a semantic token (via `docs/DESIGN.md` → `variables.css`), or if that is unclear, pause and discuss before proceeding.
 - Keep Mantine theme values and CSS tokens aligned — do not create an independent second theme inside page or feature code
 - Reuse shared styles or components for recurring buttons, form controls, cards/panels, tables, and status indicators — do not recreate their complete visual treatment in page CSS
 - Page and feature CSS should primarily own layout, spacing, responsive behavior, and genuinely local presentation. Shared visual identity belongs in tokens, the Mantine theme, or shared components
