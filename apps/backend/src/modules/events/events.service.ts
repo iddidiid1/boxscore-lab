@@ -1,6 +1,7 @@
-import { EventStatus, PlayerAwardType, Prisma } from "@prisma/client";
+import { EventStatus, PlayerAwardType, PlayerPosition, Prisma } from "@prisma/client";
 import { prisma } from "../../shared/db/prisma.js";
-import { PLAYER_POSITION_RANK } from "../../shared/constants/player-positions.js";
+import { PLAYER_POSITION_RANK, isBackcourt } from "../../shared/constants/player-positions.js";
+import { eventScopedPlayerStats, zeroStats } from "../players/players.service.js";
 import { ApiError, type ErrorDetail } from "../../shared/errors/api-error.js";
 import { generateUniqueSlug, toSlugBase } from "../../shared/utils/slug.js";
 import {
@@ -55,6 +56,9 @@ async function serializeEvent(event: EventDetailRecord) {
       })
     : [];
 
+  // Event-scoped per-player averages for award candidates; left-joined (no appearances → zeroStats()).
+  const statsByPlayer = await eventScopedPlayerStats(event.id);
+
   const participants = event.participants
     .map(({ team }) => ({
       teamId: team.id,
@@ -88,14 +92,15 @@ async function serializeEvent(event: EventDetailRecord) {
         position: player.position,
         teamId: player.team.id,
         teamSlug: player.team.slug,
-        teamName: player.team.name
+        teamName: player.team.name,
+        stats: statsByPlayer.get(player.id) ?? zeroStats()
       }))
       .sort((a, b) => compareText(a.teamName, b.teamName) || a.number - b.number || compareText(a.playerName, b.playerName) || a.playerId - b.playerId),
     stageTags: event.stageTags
       .map((tag) => ({ id: tag.id, slug: tag.slug, label: tag.label, description: tag.description, sortOrder: tag.sortOrder }))
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id),
     resultTags: event.resultTags
-      .map((tag) => ({ id: tag.id, slug: tag.slug, label: tag.label, isWinnerTag: tag.isWinnerTag, rankingPoints: tag.rankingPoints, sortOrder: tag.sortOrder }))
+      .map((tag) => ({ id: tag.id, slug: tag.slug, label: tag.label, isWinnerTag: tag.isWinnerTag, rankingPoints: tag.rankingPoints, awardCoefficient: tag.awardCoefficient, sortOrder: tag.sortOrder }))
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id),
     teamResults: event.teamResults
       .map((result) => ({
@@ -106,6 +111,7 @@ async function serializeEvent(event: EventDetailRecord) {
         resultTagId: result.resultTagId,
         resultTagLabel: result.resultTag.label,
         notes: result.notes,
+        awardCoefficient: result.resultTag.awardCoefficient,
         sortOrder: result.resultTag.sortOrder,
         rankingPoints: result.resultTag.rankingPoints
       }))
@@ -214,7 +220,7 @@ async function createConfiguration(client: Client, eventId: number, input: Event
   }
   if (input.resultTags?.length) {
     const slugs = tagSlugs(input.resultTags, "resultTags");
-    await client.eventResultTag.createMany({ data: input.resultTags.map((tag, index) => ({ eventId, slug: slugs[index], label: tag.label, isWinnerTag: tag.isWinnerTag ?? false, rankingPoints: tag.rankingPoints ?? 0, sortOrder: tag.sortOrder })) });
+    await client.eventResultTag.createMany({ data: input.resultTags.map((tag, index) => ({ eventId, slug: slugs[index], label: tag.label, isWinnerTag: tag.isWinnerTag ?? false, rankingPoints: tag.rankingPoints ?? 0, awardCoefficient: tag.awardCoefficient ?? 1.0, sortOrder: tag.sortOrder })) });
   }
 }
 
@@ -299,7 +305,7 @@ async function replaceResultTags(client: Client, event: EventDetailRecord, tags:
   if (championCount > 1) api(409, "CHAMPION_RESULT_CONFLICT", "Multiple teams would become champion.");
   if (removed.length) await client.eventResultTag.deleteMany({ where: { id: { in: removed.map((tag) => tag.id) } } });
   for (const [index, tag] of tags.entries()) {
-    const data = { label: tag.label, isWinnerTag: tag.isWinnerTag ?? false, rankingPoints: tag.rankingPoints ?? 0, sortOrder: tag.sortOrder };
+    const data = { label: tag.label, isWinnerTag: tag.isWinnerTag ?? false, rankingPoints: tag.rankingPoints ?? 0, awardCoefficient: tag.awardCoefficient ?? 1.0, sortOrder: tag.sortOrder };
     if (tag.id) await client.eventResultTag.update({ where: { id: tag.id }, data });
     else await client.eventResultTag.create({ data: { eventId: event.id, slug: slugs[index], ...data } });
   }
@@ -363,6 +369,28 @@ function validateAwardLimits(awards: PlayerAwardInput[]) {
   if (conflict) api(409, "AWARD_TEAM_CONFLICT", "A player cannot be on both event teams.", [{ field: `playerAwards[${conflict.index}].playerId`, message: "player is already on the first team" }]);
 }
 
+// All-event team slot feasibility: each team fills 2 backcourt + 2 frontcourt + 1 flex; the single flex absorbs at most one overflow.
+// Slots may stay empty (fewer than 5 players is fine) as long as the filled positions can be seated. See PRD §6.2.
+function validateAwardPositions(awards: PlayerAwardInput[], positionOf: (playerId: number) => PlayerPosition | undefined) {
+  const groups: Array<[PlayerAwardType, string]> = [
+    [PlayerAwardType.ALL_EVENT_FIRST_TEAM, "first team"],
+    [PlayerAwardType.ALL_EVENT_SECOND_TEAM, "second team"]
+  ];
+  for (const [type, label] of groups) {
+    let backcourt = 0;
+    let frontcourt = 0;
+    for (const award of awards) {
+      if (award.awardType !== type) continue;
+      const position = positionOf(award.playerId);
+      if (position === undefined) continue;
+      if (isBackcourt(position)) backcourt += 1;
+      else frontcourt += 1;
+    }
+    const overflow = Math.max(0, backcourt - 2) + Math.max(0, frontcourt - 2);
+    if (overflow > 1) api(422, "AWARD_POSITION_INVALID", "Award positions cannot fill the team slots.", [{ field: "playerAwards", message: `${label} positions cannot fill 2 backcourt + 2 frontcourt + 1 flex` }]);
+  }
+}
+
 async function replaceTeamResults(client: Client, event: EventDetailRecord, results: TeamResultInput[]) {
   const participants = new Set(event.participants.map((participant) => participant.teamId));
   const tags = new Map(event.resultTags.map((tag) => [tag.id, tag]));
@@ -393,6 +421,7 @@ async function replacePlayerAwards(client: Client, event: EventDetailRecord, awa
       if (!prior || prior.teamId !== award.teamId || prior.notes !== (award.notes ?? null)) api(422, "PLAYER_INACTIVE", "Inactive player award can only be retained unchanged.", [{ field: `playerAwards[${award.index}].playerId`, message: "inactive player cannot receive a new or changed award" }]);
     }
   }
+  validateAwardPositions(awards, (playerId) => byId.get(playerId)?.position);
   await client.eventPlayerAward.deleteMany({ where: { eventId: event.id } });
   if (awards.length) await client.eventPlayerAward.createMany({ data: awards.map((award) => ({ eventId: event.id, awardType: award.awardType, playerId: award.playerId, teamId: award.teamId, notes: award.notes })) });
 }

@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BoxScore Lab — Award Selection Playground</title>
+
+  <!--
+    ============================================================
+    AWARD SELECTION — UI PLAYGROUND (候选方案对比)
+    ============================================================
+    对应设计讨论：docs/prd/EventAwardSelectionRedesign.md §4.2 / §6 (item 4,5)
+
+    本版已重构到项目真实原语：
+    - :root 逐字镜像 apps/frontend/src/styles/variables.css（完整 token 集）。
+    - 下方 "PRIMITIVES" 块逐字镜像 apps/frontend/src/styles/primitives.css 中要复用的类
+      (.app-surface--editor / --data, .app-filter-bar, .app-data-table, .app-sort-control,
+       .app-data-pagination, .app-control-input …)。
+    - Award Board = 编辑语境 → .app-surface--editor。
+    - 聚焦选择器 = 数据语境 → .app-surface--data + .app-filter-bar + .app-data-table
+      + .app-sort-control + .app-data-pagination（与 PlayersPage 球员榜同一套栈）。
+
+    这是候选原型，不写回 docs/DESIGN.md、variables.css、primitives.css 或应用代码。
+    仅 .slot / .selector 定位 / .reco-btn / 部分 stat 着色为本功能新增的局部呈现。
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+  /* ============================================================
+     :root — 完整镜像 apps/frontend/src/styles/variables.css
+     ============================================================ */
+  :root {
+    --font-family-display: "Anton", Impact, "Arial Narrow", sans-serif;
+    --font-family-body: "Space Grotesk", "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+    --font-family-heading: "Space Grotesk", "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+    --font-family-data: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+    --color-canvas: #131313;
+    --color-app-shell: #0d0d0d;
+    --color-navigation: #0d0d0d;
+    --color-surface: #1a1a1a;
+    --color-surface-raised: #232323;
+    --color-surface-interactive: #1a1a1a;
+    --color-surface-control: #0d0d0d;
+    --color-surface-inset: #0d0d0d;
+    --color-surface-subtle: #232323;
+    --color-surface-glass: rgba(26, 26, 26, 0.82);
+    --color-surface-identity: rgba(53, 58, 55, 0.40);
+    --color-surface-artwork-fallback: rgba(255, 255, 255, 0.055);
+    --color-surface-overlay: rgba(35, 35, 35, 0.94);
+    --color-surface-edge-plate: #0d0d0d;
+    --color-edge-plate-highlight-strong: rgba(255, 255, 255, 0.08);
+    --color-edge-plate-highlight-soft: rgba(255, 255, 255, 0.025);
+    --color-edge-plate-highlight-end: rgba(255, 255, 255, 0.02);
+    --color-background-ambient-upper: rgba(255, 255, 255, 0.06);
+    --color-background-ambient-lower: rgba(255, 255, 255, 0.035);
+    --color-background-brand-ambient-upper: rgba(67, 242, 200, 0.08);
+    --color-background-brand-ambient-lower: rgba(67, 242, 200, 0.03);
+
+    --color-text-strong: #ffffff;
+    --color-text: #ffffff;
+    --color-text-soft: #c8c8c8;
+    --color-text-muted: #949494;
+    --color-text-disabled: rgba(148, 148, 148, 0.52);
+    --color-text-navigation: rgba(148, 148, 148, 0.90);
+    --color-text-on-accent: #000000;
+
+    --color-border: rgba(255, 255, 255, 0.13);
+    --color-border-subtle: rgba(255, 255, 255, 0.075);
+    --color-border-muted: rgba(255, 255, 255, 0.075);
+    --color-border-hover: rgba(255, 255, 255, 0.19);
+    --color-border-navigation: rgba(255, 255, 255, 0.08);
+    --color-border-preview: rgba(255, 255, 255, 0.18);
+    --color-border-artwork-fallback: rgba(255, 255, 255, 0.16);
+    --color-border-divider: rgba(255, 255, 255, 0.08);
+    --color-border-control-strong: rgba(255, 255, 255, 0.19);
+    --color-border-table-cell: rgba(255, 255, 255, 0.075);
+    --color-border-control-mark: rgba(148, 148, 148, 0.50);
+    --color-border-control: rgba(255, 255, 255, 0.14);
+    --color-border-control-hover: rgba(255, 255, 255, 0.19);
+    --color-border-interactive-hover: rgba(255, 255, 255, 0.19);
+    --color-border-table-subtle: rgba(255, 255, 255, 0.04);
+    --color-focus-ring: rgba(67, 242, 200, 0.88);
+    --focus-ring-width: 2px;
+    --focus-ring-offset: 3px;
+    --color-icon-muted: rgba(148, 148, 148, 0.82);
+    --color-preview-pattern: rgba(148, 148, 148, 0.20);
+
+    --color-brand: #43f2c8;
+    --color-brand-hover: #2ccfaa;
+    --color-brand-soft: rgba(67, 242, 200, 0.10);
+    --color-brand-soft-hover: rgba(67, 242, 200, 0.16);
+    --color-brand-border: rgba(67, 242, 200, 0.45);
+    --color-brand-border-subtle: rgba(67, 242, 200, 0.20);
+    --color-action-primary: #43f2c8;
+    --color-action-primary-hover: #2ccfaa;
+    --color-action-primary-soft: rgba(67, 242, 200, 0.10);
+    --color-action-primary-soft-hover: rgba(67, 242, 200, 0.16);
+    --color-action-primary-emphasis: #43f2c8;
+    --color-action-primary-border: rgba(67, 242, 200, 0.45);
+    --color-action-primary-border-subtle: rgba(67, 242, 200, 0.20);
+    --color-action-primary-surface: rgba(67, 242, 200, 0.08);
+    --color-action-primary-surface-hover: rgba(67, 242, 200, 0.12);
+
+    --color-success: #43f2c8;
+    --color-success-strong: #2ccfaa;
+    --color-warning: #d8cf70;
+    --color-warning-strong: #b9ad4f;
+    --color-danger: #ff6b6b;
+    --color-danger-strong: #ef4444;
+    --color-danger-border: rgba(255, 107, 107, 0.45);
+    --color-danger-surface: rgba(255, 107, 107, 0.10);
+    --color-neutral-status: #555555;
+    --color-status-online: #43f2c8;
+    --color-status-checking: #d8cf70;
+    --color-status-offline: #ff6b6b;
+
+    --color-hover-surface: rgba(255, 255, 255, 0.04);
+    --color-active-surface: rgba(67, 242, 200, 0.08);
+    --color-table-row-hover: rgba(255, 255, 255, 0.03);
+
+    --color-stat-points: #43f2c8;
+    --color-stat-rebounds: #78dda0;
+    --color-stat-assists: #62cee5;
+    --color-stat-rating: #b7dc78;
+    --color-stat-points-surface: rgba(67, 242, 200, 0.29);
+    --color-stat-rebounds-surface: rgba(120, 221, 160, 0.29);
+    --color-stat-assists-surface: rgba(98, 206, 229, 0.29);
+    --color-stat-rating-surface: rgba(183, 220, 120, 0.29);
+    --color-stat-points-glow: rgba(67, 242, 200, 0.62);
+    --color-stat-rebounds-glow: rgba(120, 221, 160, 0.62);
+    --color-stat-assists-glow: rgba(98, 206, 229, 0.62);
+    --color-stat-rating-glow: rgba(183, 220, 120, 0.62);
+    --color-stat-neutral-surface: rgba(255, 255, 255, 0.05);
+    --color-success-border: rgba(67, 242, 200, 0.45);
+    --color-success-surface: rgba(67, 242, 200, 0.10);
+    --color-success-glow: rgba(67, 242, 200, 0.20);
+    --color-ranking-bronze: #c08457;
+    --color-text-score-muted: #949494;
+    --color-text-score-divider: #555555;
+    --color-text-row-muted: #949494;
+    --color-border-tag: rgba(255, 255, 255, 0.14);
+    --color-border-meta: rgba(255, 255, 255, 0.10);
+    --color-border-total: rgba(67, 242, 200, 0.35);
+    --color-surface-tag: rgba(0, 0, 0, 0.30);
+    --color-surface-row-muted: rgba(0, 0, 0, 0.20);
+    --color-table-row-hover-subtle: rgba(255, 255, 255, 0.02);
+    --color-action-primary-border-strong: rgba(67, 242, 200, 0.90);
+    --color-event-selected-border: rgba(67, 242, 200, 0.55);
+    --color-event-selected-surface: rgba(67, 242, 200, 0.10);
+    --color-event-winner-border: rgba(216, 207, 112, 0.45);
+    --color-event-winner-surface: rgba(216, 207, 112, 0.10);
+    --color-outcome-winner: #d8cf70;
+    --color-event-result-winner: #d8cf70;
+    --color-event-result-winner-border: rgba(216, 207, 112, 0.45);
+    --color-event-result-winner-surface: rgba(216, 207, 112, 0.08);
+    --color-event-result-winner-hover: rgba(216, 207, 112, 0.08);
+    --color-row-operational-surface: rgba(255, 255, 255, 0.045);
+    --color-row-operational-border: rgba(255, 255, 255, 0.19);
+    --color-rating-fill: #d8cf70;
+    --color-rating-empty: rgba(255, 255, 255, 0.20);
+    --color-rating-unavailable: rgba(148, 148, 148, 0.36);
+
+    --radius-sharp: 0;
+    --radius-chip: 4px;
+    --radius-focus-target: 4px;
+    --radius-control: 4px;
+    --radius-compact: 8px;
+    --radius-team-logo: 8px;
+    --radius-interactive: 10px;
+    --radius-interactive-card: 10px;
+    --radius-overlay: 10px;
+    --radius-panel: 12px;
+    --radius-large: 12px;
+    --radius-xl: 12px;
+    --radius-pill: 999px;
+    --shadow-surface: none;
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-12: 48px;
+    --control-height-large: 42px;
+    --control-height-default: 40px;
+    --control-height-dense: 34px;
+    --control-height-medium: 30px;
+    --control-height-small: 28px;
+    --table-header-height: 38px;
+    --table-row-height: 46px;
+    --duration-fast: 100ms;
+    --duration-standard: 160ms;
+    --duration-slow: 220ms;
+    --easing-functional: ease-out;
+
+    color: var(--color-text);
+    background: var(--color-canvas);
+    font-family: var(--font-family-body);
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh;
+    background:
+      radial-gradient(1200px 600px at 20% -10%, var(--color-background-brand-ambient-upper), transparent 60%),
+      var(--color-canvas);
+    color: var(--color-text); font-family: var(--font-family-body); font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ============================================================
+     PRIMITIVES — 逐字镜像 apps/frontend/src/styles/primitives.css
+     (只取本功能复用的类)
+     ============================================================ */
+  .app-surface { min-width: 0; }
+  .app-surface.app-surface--editor {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-panel);
+    background: var(--color-surface-control);
+    box-shadow: inset 0 1px 0 var(--color-border-subtle);
+  }
+  .app-surface.app-surface--data,
+  .app-surface.app-surface--summary {
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-panel);
+    background:
+      linear-gradient(135deg, var(--color-background-ambient-upper), transparent 36%),
+      var(--color-surface-glass);
+    box-shadow:
+      inset 1px 0 0 var(--color-border-subtle),
+      inset 0 1px 0 var(--color-border);
+  }
+  .app-control-label {
+    color: var(--color-text-soft);
+    font-family: var(--font-family-body);
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+  .app-control-input {
+    min-height: var(--control-height-default);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-control);
+    color: var(--color-text-strong);
+    padding: 0 var(--space-3);
+    font-family: var(--font-family-body); font-size: 14px;
+    transition:
+      background-color var(--duration-fast) var(--easing-functional),
+      border-color var(--duration-fast) var(--easing-functional);
+  }
+  .app-control-input:hover:not(:disabled) { border-color: var(--color-border-control-hover); }
+  .app-control-input:focus, .app-control-input:focus-visible {
+    border-color: var(--color-border-control-strong);
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+  .app-control-input::placeholder { color: var(--color-text-muted); }
+  .app-table-wrap { overflow-x: auto; }
+  .app-filter-bar {
+    min-width: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-panel);
+    background:
+      linear-gradient(135deg, var(--color-background-ambient-upper), transparent 36%),
+      var(--color-surface-glass);
+    box-shadow: inset 0 1px 0 var(--color-border-subtle);
+  }
+  .app-data-table { width: 100%; border-collapse: collapse; }
+  .app-data-table th {
+    height: var(--table-header-height);
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface-row-muted);
+    color: var(--color-text-muted);
+    font-family: var(--font-family-data);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    padding: 7px 10px;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .app-data-table td {
+    height: var(--table-row-height);
+    border-bottom: 1px solid var(--color-border-table-cell);
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.84rem;
+    padding: 4px 10px;
+  }
+  .app-sort-control {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-1);
+    width: 100%;
+    min-height: 24px;
+    border: 0;
+    border-radius: var(--radius-focus-target);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    font: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+    padding: 0;
+    text-align: left;
+    text-transform: inherit;
+  }
+  .app-sort-control:active { color: var(--color-action-primary); }
+  .app-sort-control:focus-visible { outline: var(--focus-ring-width) solid var(--color-focus-ring); outline-offset: 1px; }
+  .app-sort-control__indicator {
+    display: inline-block;
+    flex: 0 0 10px;
+    width: 10px;
+    color: var(--color-action-primary);
+    text-align: center;
+  }
+  .app-data-pagination {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 14px; min-width: 0;
+    padding: 12px 16px;
+    border-top: 1px solid var(--color-border-subtle);
+    background: var(--color-surface-row-muted);
+  }
+  .app-data-pagination__summary {
+    color: var(--color-text-muted);
+    font-family: var(--font-family-data);
+    font-size: 0.76rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+  .app-data-pagination__control {
+    min-width: var(--control-height-dense);
+    height: var(--control-height-dense);
+    border: 1px solid var(--color-border-control);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-control);
+    color: var(--color-text);
+    font-family: var(--font-family-data);
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .app-data-pagination__control[data-active] {
+    border-color: var(--color-action-primary-border);
+    background: var(--color-action-primary-soft);
+    color: var(--color-action-primary);
+  }
+  .app-data-pagination__control[data-disabled] {
+    border-color: var(--color-border-subtle);
+    background: var(--color-surface-subtle);
+    color: var(--color-text-disabled);
+    cursor: default;
+  }
+  @media (hover: hover) {
+    .app-data-table tbody tr:hover td { background: var(--color-table-row-hover); }
+    .app-sort-control:hover { color: var(--color-text-strong); }
+    .app-data-pagination__control:hover:not([data-disabled], [data-active]) {
+      border-color: var(--color-border-interactive-hover);
+      background: var(--color-surface-interactive);
+      color: var(--color-text-strong);
+    }
+  }
+
+  /* ============================================================
+     LOCAL — 本功能新增的局部呈现 (layout / slots / selector 定位)
+     ============================================================ */
+  .page { max-width: 1180px; margin: 0 auto; padding: var(--space-8) var(--space-6) 120px; }
+
+  .lab-banner {
+    border: 1px dashed var(--color-brand-border-subtle);
+    background: var(--color-action-primary-surface);
+    border-radius: var(--radius-panel);
+    padding: var(--space-4) var(--space-6);
+    margin-bottom: var(--space-6);
+  }
+  .lab-banner h1 { font-family: var(--font-family-display); font-weight: 400; font-size: 28px; letter-spacing: 0.02em; margin: 0 0 var(--space-2); text-transform: uppercase; }
+  .lab-banner p { margin: 0; color: var(--color-text-muted); font-size: 13px; line-height: 1.6; }
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-bottom: var(--space-6); }
+  .toolbar .group { display: flex; align-items: center; gap: var(--space-2); }
+  .toolbar .label { font-family: var(--font-family-data); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-text-muted); }
+  .seg { display: inline-flex; border: 1px solid var(--color-border); border-radius: var(--radius-control); overflow: hidden; }
+  .seg button { appearance: none; border: 0; background: transparent; color: var(--color-text-soft); font-family: var(--font-family-body); font-size: 13px; font-weight: 500; height: var(--control-height-dense); padding: 0 var(--space-4); cursor: pointer; transition: background var(--duration-standard) var(--easing-functional); }
+  .seg button + button { border-left: 1px solid var(--color-border); }
+  .seg button.active { background: var(--color-brand); color: var(--color-text-on-accent); font-weight: 600; }
+  .seg button:not(.active):hover { background: var(--color-hover-surface); }
+  .check { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--color-text-soft); cursor: pointer; user-select: none; }
+  .check input { accent-color: var(--color-brand); width: 15px; height: 15px; }
+
+  /* Award Board = editor surface; 内部布局为局部 */
+  .board { padding: var(--space-6); }
+  .board-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: var(--space-6); }
+  .board-title { font-family: var(--font-family-display); font-weight: 400; font-size: 22px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .board-sub { font-family: var(--font-family-data); font-size: 11px; letter-spacing: 0.12em; color: var(--color-text-muted); text-transform: uppercase; }
+  .team-block { margin-bottom: var(--space-6); }
+  .team-block:last-child { margin-bottom: 0; }
+  .team-label { display: flex; align-items: center; gap: var(--space-3); font-family: var(--font-family-data); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-text-soft); margin-bottom: var(--space-3); }
+  .team-label::after { content: ""; flex: 1; height: 1px; background: var(--color-border-divider); }
+  .slot-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-3); }
+  .mvp-row { display: grid; grid-template-columns: minmax(0, 260px); gap: var(--space-3); }
+
+  /* slot = 本功能新增；用 control 表面 + token 边框 */
+  .slot { border: 1px solid var(--color-border); border-radius: var(--radius-interactive); background: var(--color-surface-inset); min-height: 96px; padding: var(--space-3); display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; transition: border-color var(--duration-standard) var(--easing-functional), background var(--duration-standard) var(--easing-functional); }
+  .slot:hover { border-color: var(--color-brand-border); background: var(--color-hover-surface); }
+  .slot-kind { font-family: var(--font-family-data); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-text-muted); }
+  .slot-kind .allow { color: var(--color-text-disabled); }
+  .slot.mvp .slot-kind { color: var(--color-outcome-winner); }
+  .slot-empty-cta { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: 13px; }
+  .slot-empty-cta .plus { width: 26px; height: 26px; border-radius: var(--radius-control); border: 1px dashed var(--color-border-hover); display: grid; place-items: center; font-size: 18px; line-height: 1; color: var(--color-text-soft); }
+  .slot.filled { border-color: var(--color-brand-border-subtle); background: var(--color-action-primary-surface); }
+  .slot.mvp.filled { border-color: var(--color-event-winner-border); background: var(--color-event-winner-surface); }
+  .filled-name { font-weight: 600; font-size: 15px; }
+  .filled-meta { font-family: var(--font-family-data); font-size: 11px; color: var(--color-text-muted); margin-top: 2px; }
+  .filled-stats { display: flex; gap: var(--space-3); margin-top: var(--space-2); font-family: var(--font-family-data); font-size: 12px; }
+  .filled-stats b { color: var(--color-stat-points); font-weight: 600; }
+  .slot-remove { align-self: flex-end; margin-top: var(--space-2); background: transparent; border: 0; color: var(--color-text-muted); font-size: 12px; cursor: pointer; font-family: var(--font-family-body); }
+  .slot-remove:hover { color: var(--color-danger); }
+
+  /* Focus selector = data surface + 数据表栈；.selector 只负责定位/布局 */
+  .selector { color: var(--color-text); display: flex; flex-direction: column; }
+  .sel-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--color-border-divider); }
+  .sel-title { font-family: var(--font-family-display); font-weight: 400; font-size: 18px; letter-spacing: 0.03em; text-transform: uppercase; }
+  .sel-scope { font-family: var(--font-family-data); font-size: 11px; letter-spacing: 0.1em; color: var(--color-brand); text-transform: uppercase; }
+  .sel-close { background: transparent; border: 0; color: var(--color-text-muted); font-size: 20px; cursor: pointer; line-height: 1; }
+  .sel-close:hover { color: var(--color-text); }
+
+  /* filter bar 布局 (共享外观来自 .app-filter-bar；flex 布局为局部) */
+  .sel-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); margin: var(--space-4) var(--space-6) 0; }
+  .fb-field { display: flex; flex-direction: column; gap: var(--space-1); }
+  .fb-field.grow { flex: 1; min-width: 160px; }
+  .fb-field .app-control-input { width: 100%; }
+  .reco-btn { height: var(--control-height-default); padding: 0 var(--space-4); border-radius: var(--radius-control); border: 1px solid var(--color-border); background: transparent; color: var(--color-text-soft); font-family: var(--font-family-body); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: background var(--duration-standard) var(--easing-functional), color var(--duration-standard) var(--easing-functional), border-color var(--duration-standard) var(--easing-functional); }
+  .reco-btn:hover { background: var(--color-hover-surface); }
+  .reco-btn.active { background: var(--color-brand); color: var(--color-text-on-accent); border-color: var(--color-brand); font-weight: 600; }
+
+  .sel-body { padding: var(--space-4) var(--space-6) 0; }
+  .selector.as-drawer .sel-body, .selector.as-modal .sel-body { flex: 1; overflow-y: auto; }
+
+  /* local table accents on top of .app-data-table */
+  .app-data-table td .v-pts { color: var(--color-stat-points); }
+  .app-data-table td .v-reb { color: var(--color-stat-rebounds); }
+  .app-data-table td .v-ast { color: var(--color-stat-assists); }
+  .app-data-table td .v-rtg { color: var(--color-stat-rating); }
+  .cand-name { font-weight: 600; color: var(--color-text-strong); }
+  .cand-team { color: var(--color-text-muted); }
+  .pos-chip { display: inline-block; font-family: var(--font-family-data); font-size: 10px; letter-spacing: 0.08em; padding: 2px 6px; border: 1px solid var(--color-border); border-radius: var(--radius-chip); color: var(--color-text-soft); }
+  .team-result { color: var(--color-outcome-winner); font-size: 12px; }
+  .hidden-score { color: var(--color-outcome-winner); font-weight: 700; }
+  .col-hidden { display: none; }
+  body.show-score .col-hidden { display: table-cell; }
+  .pick-btn { appearance: none; height: var(--control-height-small); padding: 0 var(--space-3); border-radius: var(--radius-control); border: 1px solid var(--color-brand-border); background: var(--color-brand-soft); color: var(--color-brand); font-family: var(--font-family-body); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .pick-btn:hover { background: var(--color-brand-soft-hover); }
+
+  .sel-foot { margin: var(--space-3) var(--space-6) 0; border-radius: var(--radius-control); }
+  .pager { display: flex; align-items: center; gap: var(--space-2); }
+
+  .note { margin-top: var(--space-6); color: var(--color-text-muted); font-size: 12px; line-height: 1.7; }
+  .note code { font-family: var(--font-family-data); color: var(--color-text-soft); }
+
+  /* ---- selector variant positioning ---- */
+  .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); opacity: 0; pointer-events: none; transition: opacity var(--duration-standard) var(--easing-functional); z-index: 40; }
+  .backdrop.show { opacity: 1; pointer-events: auto; }
+
+  .selector.as-drawer {
+    position: fixed; top: 0; right: 0; height: 100vh; width: 620px; max-width: 94vw;
+    border-radius: 0; border: 0; border-left: 1px solid var(--color-border);
+    transform: translateX(100%); transition: transform var(--duration-standard) var(--easing-functional);
+    z-index: 50;
+  }
+  .selector.as-drawer.show { transform: translateX(0); }
+  .selector.as-modal {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -48%) scale(0.98);
+    width: 900px; max-width: 94vw; max-height: 86vh;
+    opacity: 0; pointer-events: none;
+    transition: opacity var(--duration-standard) var(--easing-functional), transform var(--duration-standard) var(--easing-functional);
+    z-index: 50;
+  }
+  .selector.as-modal.show { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+  .selector.as-inline { margin-top: var(--space-4); overflow: hidden; max-height: 0; opacity: 0; border-width: 0; transition: max-height var(--duration-standard) var(--easing-functional), opacity var(--duration-standard) var(--easing-functional); }
+  .selector.as-inline.show { max-height: 1000px; opacity: 1; }
+  .selector.as-inline.app-surface--data { border-width: 0; }
+  .selector.as-inline.show.app-surface--data { border-width: 1px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="lab-banner">
+      <h1>Award Selection · UI Playground</h1>
+      <p>
+        event award(MVP / 最佳阵容) 选取界面候选原型，<strong>已坐在项目真实原语上</strong>（Board = <code>app-surface--editor</code>，
+        选择器 = <code>app-surface--data</code> + <code>app-filter-bar</code> + <code>app-data-table</code> + <code>app-sort-control</code> + <code>app-data-pagination</code>）。
+        点<strong>槽位</strong>打开选择器；候选按隐藏分 <em>Recommendation Score V1</em> 排序（不展示，仅排序）。
+      </p>
+    </div>
+
+    <div class="toolbar">
+      <div class="group">
+        <span class="label">选择器形态</span>
+        <div class="seg" id="variant-seg">
+          <button data-variant="inline" class="active">Inline 内联</button>
+          <button data-variant="drawer">Drawer 抽屉</button>
+          <button data-variant="modal">Modal 弹窗</button>
+        </div>
+      </div>
+      <div class="group">
+        <label class="check"><input type="checkbox" id="toggle-score"> 调试：显示隐藏分</label>
+      </div>
+    </div>
+
+    <div class="board app-surface app-surface--editor">
+      <div class="board-head">
+        <div class="board-title">Award Board</div>
+        <div class="board-sub">2026 Summer Cup · Tap a slot to select</div>
+      </div>
+
+      <div class="team-block">
+        <div class="team-label">Most Valuable Player</div>
+        <div class="mvp-row" id="row-mvp"></div>
+      </div>
+      <div class="team-block">
+        <div class="team-label">All-Event First Team</div>
+        <div class="slot-row" id="row-first"></div>
+      </div>
+      <div class="team-block">
+        <div class="team-label">All-Event Second Team</div>
+        <div class="slot-row" id="row-second"></div>
+      </div>
+
+      <div id="inline-mount"></div>
+    </div>
+
+    <div class="note">
+      隐藏分公式（V1）：<code>Base = PTS + 1.25·REB + 1.25·AST</code> + 阶梯身份奖励（Scoring/Rebounding/Playmaking），
+      再 <code>× Result Coefficient(队伍成绩系数)</code>。命中率 / rating 仅作展示列，不进隐藏分。
+      每页 8 人；后场槽只列 PG/SG/G，前场槽只列 SF/PF/F/C，Flex 与 MVP 面对全体。MVP 独立，不与最佳阵容互斥。
+      「★ Recommended」= 回到隐藏分默认序（隐藏分不显示为列，但其排序随时可达）。
+    </div>
+  </div>
+
+  <div class="backdrop" id="backdrop"></div>
+  <div id="overlay-mount"></div>
+
+  <script>
+  // ---------- Recommendation Score V1 ----------
+  function scoringBonus(p){ if(p>=24)return 6; if(p>=20)return 4; if(p>=16)return 2; if(p>=12)return 1; return 0; }
+  function reboundBonus(r){ if(r>=9)return 1.5; if(r>=7)return 1; if(r>=5)return 0.5; return 0; }
+  function playBonus(a){ if(a>=9)return 1.5; if(a>=7)return 1; if(a>=5)return 0.5; return 0; }
+  function personalScore(c){ return c.pts + 1.25*c.reb + 1.25*c.ast + scoringBonus(c.pts) + reboundBonus(c.reb) + playBonus(c.ast); }
+  function recScore(c){ return personalScore(c) * c.coef; }
+
+  // ---------- Data ----------
+  const CANDIDATES = [
+    { id:1,  name:"M. Cole",   team:"Falcons", coef:1.5, pos:"PG", pts:21, reb:4,  ast:8, fg:47, tp:38, rtg:8.4 },
+    { id:2,  name:"D. Reyes",  team:"Falcons", coef:1.5, pos:"C",  pts:16, reb:11, ast:2, fg:58, tp:0,  rtg:8.1 },
+    { id:3,  name:"J. Park",   team:"Wolves",  coef:1.3, pos:"SG", pts:25, reb:3,  ast:4, fg:46, tp:41, rtg:8.6 },
+    { id:4,  name:"A. Novak",  team:"Wolves",  coef:1.3, pos:"PF", pts:18, reb:9,  ast:3, fg:52, tp:29, rtg:7.8 },
+    { id:5,  name:"T. Brooks", team:"Comets",  coef:1.2, pos:"SF", pts:22, reb:6,  ast:5, fg:49, tp:36, rtg:8.2 },
+    { id:6,  name:"R. Okoye",  team:"Comets",  coef:1.2, pos:"G",  pts:14, reb:3,  ast:9, fg:44, tp:34, rtg:7.5 },
+    { id:7,  name:"L. Fenn",   team:"Ravens",  coef:1.0, pos:"C",  pts:19, reb:12, ast:1, fg:56, tp:0,  rtg:7.9 },
+    { id:8,  name:"S. Ito",    team:"Ravens",  coef:1.0, pos:"SG", pts:28, reb:3,  ast:2, fg:45, tp:39, rtg:8.0 },
+    { id:9,  name:"K. Mbeki",  team:"Falcons", coef:1.5, pos:"SF", pts:12, reb:5,  ast:3, fg:48, tp:31, rtg:6.8 },
+    { id:10, name:"V. Sorin",  team:"Wolves",  coef:1.3, pos:"PG", pts:9,  reb:3,  ast:7, fg:43, tp:35, rtg:6.9 },
+    { id:11, name:"B. Haas",   team:"Comets",  coef:1.2, pos:"PF", pts:15, reb:8,  ast:2, fg:51, tp:22, rtg:7.1 },
+    { id:12, name:"N. Cruz",   team:"Ravens",  coef:1.0, pos:"F",  pts:20, reb:7,  ast:4, fg:50, tp:33, rtg:7.7 },
+    { id:13, name:"O. Diallo", team:"Falcons", coef:1.5, pos:"G",  pts:17, reb:4,  ast:6, fg:46, tp:37, rtg:7.6 },
+    { id:14, name:"P. Voss",   team:"Wolves",  coef:1.3, pos:"C",  pts:13, reb:10, ast:1, fg:54, tp:0,  rtg:7.0 },
+    { id:15, name:"E. Sato",   team:"Comets",  coef:1.2, pos:"SG", pts:24, reb:2,  ast:3, fg:47, tp:40, rtg:8.3 },
+    { id:16, name:"G. Ames",   team:"Ravens",  coef:1.0, pos:"PF", pts:11, reb:9,  ast:2, fg:49, tp:18, rtg:6.6 },
+  ];
+  const TEAMS = [...new Set(CANDIDATES.map(c => c.team))];
+  // 队伍成绩 → Result Coefficient。真实实现中来自同页 teamResults 表单（实时）。
+  const TEAM_RESULT = {
+    Falcons: { label:"Champion",    coef:1.5 },
+    Wolves:  { label:"Runner-up",   coef:1.3 },
+    Comets:  { label:"Semifinal",   coef:1.2 },
+    Ravens:  { label:"Group Stage", coef:1.0 },
+  };
+
+  const BACKCOURT = ["PG","SG","G"];
+  const FRONTCOURT = ["SF","PF","F","C"];
+
+  const board = {
+    mvp:   [ { key:"mvp", group:"mvp", label:"MVP", pick:null } ],
+    first: [
+      { key:"f-b1", group:"back",  label:"Backcourt", pick:3 },
+      { key:"f-b2", group:"back",  label:"Backcourt", pick:null },
+      { key:"f-f1", group:"front", label:"Frontcourt", pick:2 },
+      { key:"f-f2", group:"front", label:"Frontcourt", pick:null },
+      { key:"f-x",  group:"flex",  label:"Flex", pick:null },
+    ],
+    second: [
+      { key:"s-b1", group:"back",  label:"Backcourt", pick:null },
+      { key:"s-b2", group:"back",  label:"Backcourt", pick:null },
+      { key:"s-f1", group:"front", label:"Frontcourt", pick:null },
+      { key:"s-f2", group:"front", label:"Frontcourt", pick:null },
+      { key:"s-x",  group:"flex",  label:"Flex", pick:null },
+    ],
+  };
+  const GROUP_LABEL = { back:"Backcourt (PG/SG/G)", front:"Frontcourt (SF/PF/F/C)", flex:"Flex · All", mvp:"MVP · All" };
+  const GROUP_ALLOW = { back:"PG/SG/G", front:"SF/PF/F/C", flex:"All", mvp:"All" };
+
+  const allSlots = () => [...board.mvp, ...board.first, ...board.second];
+  const candById = (id) => CANDIDATES.find(c => c.id === id);
+  const teamPickedIds = (exceptKey) =>
+    [...board.first, ...board.second].filter(s => s.pick && s.key !== exceptKey).map(s => s.pick);
+
+  function groupAllows(group, pos){
+    if(group === "back") return BACKCOURT.includes(pos);
+    if(group === "front") return FRONTCOURT.includes(pos);
+    return true;
+  }
+
+  // ---------- Board render ----------
+  function slotHtml(slot){
+    const c = slot.pick ? candById(slot.pick) : null;
+    const kindCls = slot.group === "mvp" ? "slot mvp" : "slot";
+    if(c){
+      return `<div class="${kindCls} filled" data-slot="${slot.key}">
+        <div class="slot-kind">${slot.label}</div>
+        <div>
+          <div class="filled-name">${c.name}</div>
+          <div class="filled-meta">${c.pos} · ${c.team}</div>
+          <div class="filled-stats"><span><b>${c.pts}</b> P</span><span>${c.reb} R</span><span>${c.ast} A</span></div>
+        </div>
+        <button class="slot-remove" data-remove="${slot.key}">✕ Remove</button>
+      </div>`;
+    }
+    return `<div class="${kindCls}" data-slot="${slot.key}">
+      <div class="slot-kind">${slot.label}<div class="allow">${GROUP_ALLOW[slot.group]}</div></div>
+      <div class="slot-empty-cta"><span class="plus">+</span> Select player</div>
+    </div>`;
+  }
+  function renderBoard(){
+    document.getElementById("row-mvp").innerHTML = board.mvp.map(slotHtml).join("");
+    document.getElementById("row-first").innerHTML = board.first.map(slotHtml).join("");
+    document.getElementById("row-second").innerHTML = board.second.map(slotHtml).join("");
+  }
+
+  // ---------- Selector state ----------
+  const PAGE_SIZE = 8;
+  let variant = "inline";
+  let openSlotKey = null;
+  const selState = { search:"", team:"all", sort:"score", dir:-1, page:0 };
+
+  function currentSlot(){ return allSlots().find(s => s.key === openSlotKey); }
+
+  function filteredCandidates(){
+    const slot = currentSlot();
+    if(!slot) return [];
+    const taken = slot.group === "mvp" ? new Set() : new Set(teamPickedIds(slot.key));
+    let list = CANDIDATES.filter(c =>
+      groupAllows(slot.group, c.pos) &&
+      !taken.has(c.id) &&
+      (selState.team === "all" || c.team === selState.team) &&
+      c.name.toLowerCase().includes(selState.search.toLowerCase())
+    );
+    const key = selState.sort;
+    list.sort((a,b) => {
+      if(key === "score") return (recScore(a) - recScore(b)) * selState.dir;
+      if(key === "name") return a.name.localeCompare(b.name) * selState.dir;
+      return (a[key] - b[key]) * selState.dir;
+    });
+    return list;
+  }
+
+  function selectorSurfaceClass(){
+    // 数据语境 → app-surface--data；变体类负责定位
+    return `selector as-${variant} app-surface app-surface--data`;
+  }
+
+  function selectorMarkup(){
+    const slot = currentSlot();
+    const scope = slot ? GROUP_LABEL[slot.group] : "";
+    const teamOpts = ['<option value="all">All teams</option>', ...TEAMS.map(t => `<option value="${t}">${t}</option>`)].join("");
+    return `<div class="${selectorSurfaceClass()}" id="sel-el">
+      <div class="sel-head">
+        <div>
+          <div class="sel-title">Select Player</div>
+          <div class="sel-scope">${scope}</div>
+        </div>
+        <button class="sel-close" data-close>✕</button>
+      </div>
+      <div class="sel-filters app-filter-bar">
+        <label class="fb-field grow">
+          <span class="app-control-label">Search</span>
+          <input class="app-control-input" id="sel-search" placeholder="Search by name…" value="${selState.search}">
+        </label>
+        <label class="fb-field">
+          <span class="app-control-label">Team</span>
+          <select class="app-control-input" id="sel-team">${teamOpts}</select>
+        </label>
+        <button class="reco-btn" id="sel-reco" title="Back to recommended (hidden-score) order">★ Recommended</button>
+      </div>
+      <div class="sel-body"><div class="app-table-wrap" id="sel-table"></div></div>
+      <div class="sel-foot app-data-pagination">
+        <span class="app-data-pagination__summary" id="sel-count"></span>
+        <div class="pager" id="sel-pager"></div>
+      </div>
+    </div>`;
+  }
+
+  function th(label, key, sortable){
+    if(!sortable) return `<th>${label}</th>`;
+    const active = selState.sort === key;
+    const arrow = active ? (selState.dir === -1 ? "↓" : "↑") : "";
+    return `<th aria-sort="${active ? (selState.dir === -1 ? "descending" : "ascending") : "none"}">
+      <button class="app-sort-control" data-sort="${key}" type="button">
+        <span>${label}</span>
+        <span class="app-sort-control__indicator" aria-hidden="true">${arrow}</span>
+      </button>
+    </th>`;
+  }
+
+  function renderTable(){
+    const list = filteredCandidates();
+    const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    if(selState.page >= pages) selState.page = pages - 1;
+    const start = selState.page * PAGE_SIZE;
+    const rows = list.slice(start, start + PAGE_SIZE);
+
+    const head = `<table class="app-data-table"><thead><tr>
+      <th>#</th>
+      ${th("Player","name",true)}
+      <th>Team</th>
+      <th>Pos</th>
+      ${th("Team Result","coef",true)}
+      ${th("PTS","pts",true)}${th("REB","reb",true)}${th("AST","ast",true)}
+      ${th("FG%","fg",true)}${th("3P%","tp",true)}${th("RTG","rtg",true)}
+      <th class="col-hidden">HScore</th>
+      <th></th>
+    </tr></thead><tbody>`;
+
+    const body = rows.map((c, i) => `<tr>
+      <td>${start + i + 1}</td>
+      <td><span class="cand-name">${c.name}</span></td>
+      <td><span class="cand-team">${c.team}</span></td>
+      <td><span class="pos-chip">${c.pos}</span></td>
+      <td><span class="team-result">${TEAM_RESULT[c.team].label}</span></td>
+      <td><span class="v-pts">${c.pts}</span></td>
+      <td><span class="v-reb">${c.reb}</span></td>
+      <td><span class="v-ast">${c.ast}</span></td>
+      <td>${c.fg}%</td>
+      <td>${c.tp ? c.tp + "%" : "—"}</td>
+      <td><span class="v-rtg">${c.rtg.toFixed(1)}</span></td>
+      <td class="col-hidden"><span class="hidden-score">${recScore(c).toFixed(1)}</span></td>
+      <td><button class="pick-btn" data-pick="${c.id}">Select</button></td>
+    </tr>`).join("");
+
+    document.getElementById("sel-table").innerHTML = head + body + "</tbody></table>";
+
+    const SORT_LABEL = { score:"Recommended", name:"Player", coef:"Team Result", pts:"PTS", reb:"REB", ast:"AST", fg:"FG%", tp:"3P%", rtg:"RTG" };
+    const sortLabel = SORT_LABEL[selState.sort] + (selState.dir === -1 ? " ↓" : " ↑");
+    document.getElementById("sel-count").textContent = `${list.length} candidates · Sort: ${sortLabel} · Page ${selState.page + 1}/${pages}`;
+    document.getElementById("sel-reco").classList.toggle("active", selState.sort === "score");
+
+    let pager = `<button class="app-data-pagination__control" data-page="prev" ${selState.page === 0 ? "data-disabled" : ""}>‹</button>`;
+    for(let p = 0; p < pages; p++) pager += `<button class="app-data-pagination__control" data-page="${p}" ${p === selState.page ? "data-active" : ""}>${p + 1}</button>`;
+    pager += `<button class="app-data-pagination__control" data-page="next" ${selState.page === pages - 1 ? "data-disabled" : ""}>›</button>`;
+    document.getElementById("sel-pager").innerHTML = pager;
+  }
+
+  // ---------- Mount / open / close ----------
+  function mountSelector(){
+    const overlay = document.getElementById("overlay-mount");
+    const inline = document.getElementById("inline-mount");
+    overlay.innerHTML = "";
+    inline.innerHTML = "";
+    (variant === "inline" ? inline : overlay).innerHTML = selectorMarkup();
+
+    const el = document.getElementById("sel-el");
+    el.querySelector("[data-close]").addEventListener("click", closeSelector);
+    document.getElementById("sel-search").addEventListener("input", e => { selState.search = e.target.value; selState.page = 0; renderTable(); });
+    const teamSel = document.getElementById("sel-team");
+    teamSel.value = selState.team;
+    teamSel.addEventListener("change", e => { selState.team = e.target.value; selState.page = 0; renderTable(); });
+    document.getElementById("sel-reco").addEventListener("click", () => { selState.sort = "score"; selState.dir = -1; selState.page = 0; renderTable(); });
+    el.querySelector(".sel-body").addEventListener("click", onTableClick);
+    el.querySelector(".sel-body").addEventListener("click", onSortClick);
+    document.getElementById("sel-pager").addEventListener("click", onPagerClick);
+    renderTable();
+  }
+
+  function openSelector(slotKey){
+    openSlotKey = slotKey;
+    selState.search = ""; selState.team = "all"; selState.sort = "score"; selState.dir = -1; selState.page = 0;
+    mountSelector();
+    requestAnimationFrame(() => {
+      const el = document.getElementById("sel-el");
+      el.classList.add("show");
+      if(variant !== "inline") document.getElementById("backdrop").classList.add("show");
+      else el.scrollIntoView({ behavior:"smooth", block:"nearest" });
+    });
+  }
+
+  function closeSelector(){
+    const el = document.getElementById("sel-el");
+    if(el) el.classList.remove("show");
+    document.getElementById("backdrop").classList.remove("show");
+    openSlotKey = null;
+    setTimeout(() => { document.getElementById("overlay-mount").innerHTML = ""; document.getElementById("inline-mount").innerHTML = ""; }, 180);
+  }
+
+  // ---------- Interactions ----------
+  function onTableClick(e){
+    const btn = e.target.closest("[data-pick]");
+    if(!btn) return;
+    const slot = currentSlot();
+    if(slot){ slot.pick = Number(btn.dataset.pick); renderBoard(); wireBoard(); closeSelector(); }
+  }
+  function onSortClick(e){
+    const btn = e.target.closest("[data-sort]");
+    if(!btn) return;
+    const key = btn.dataset.sort;
+    if(selState.sort === key) selState.dir *= -1;
+    else { selState.sort = key; selState.dir = key === "name" ? 1 : -1; }
+    selState.page = 0; renderTable();
+  }
+  function onPagerClick(e){
+    const b = e.target.closest("button[data-page]");
+    if(!b || b.hasAttribute("data-disabled")) return;
+    const v = b.dataset.page;
+    if(v === "prev") selState.page = Math.max(0, selState.page - 1);
+    else if(v === "next") selState.page = selState.page + 1;
+    else selState.page = Number(v);
+    renderTable();
+  }
+
+  function wireBoard(){
+    document.querySelectorAll("[data-slot]").forEach(s => {
+      s.addEventListener("click", e => {
+        if(e.target.closest("[data-remove]")) return;
+        openSelector(s.dataset.slot);
+      });
+    });
+    document.querySelectorAll("[data-remove]").forEach(b => {
+      b.addEventListener("click", e => {
+        e.stopPropagation();
+        const slot = allSlots().find(s => s.key === b.dataset.remove);
+        if(slot){ slot.pick = null; renderBoard(); wireBoard(); }
+      });
+    });
+  }
+
+  // ---------- Toolbar ----------
+  document.getElementById("variant-seg").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-variant]");
+    if(!btn) return;
+    document.querySelectorAll("#variant-seg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const wasOpen = openSlotKey;
+    closeSelector();
+    variant = btn.dataset.variant;
+    if(wasOpen) setTimeout(() => openSelector(wasOpen), 190);
+  });
+  document.getElementById("toggle-score").addEventListener("change", e => {
+    document.body.classList.toggle("show-score", e.target.checked);
+  });
+  document.getElementById("backdrop").addEventListener("click", closeSelector);
+
+  // ---------- Init ----------
+  renderBoard();
+  wireBoard();
+  </script>
+</body>
+</html>

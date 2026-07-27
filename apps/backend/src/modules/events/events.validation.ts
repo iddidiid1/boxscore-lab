@@ -9,6 +9,7 @@ export type TagInput = {
   description?: string | null;
   isWinnerTag?: boolean;
   rankingPoints?: number;
+  awardCoefficient?: number;
   sortOrder: number;
   index: number;
 };
@@ -38,7 +39,7 @@ const CREATE_FIELDS = new Set(["name", "tier", "description", "countsForRanking"
 const PATCH_FIELDS = new Set([...CREATE_FIELDS, "status"]);
 const OUTCOME_FIELDS = new Set(["teamResults", "playerAwards"]);
 const STAGE_FIELDS = new Set(["id", "label", "description", "sortOrder"]);
-const RESULT_FIELDS = new Set(["id", "label", "isWinnerTag", "rankingPoints", "sortOrder"]);
+const RESULT_FIELDS = new Set(["id", "label", "isWinnerTag", "rankingPoints", "awardCoefficient", "sortOrder"]);
 const TEAM_RESULT_FIELDS = new Set(["teamId", "resultTagId", "notes"]);
 const AWARD_FIELDS = new Set(["awardType", "playerId", "teamId", "notes"]);
 
@@ -78,6 +79,15 @@ function integer(value: unknown, path: string, details: ErrorDetail[], min = 1, 
   return number;
 }
 
+function coefficient(value: unknown, path: string, details: ErrorDetail[]) {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    details.push({ field: path, message: "must be a number" });
+    return undefined;
+  }
+  if (!(value > 0) || value > 10) details.push({ field: path, message: "must be greater than 0 and at most 10" });
+  return value;
+}
+
 function tags(value: unknown, kind: "stageTags" | "resultTags", details: ErrorDetail[]) {
   if (!Array.isArray(value)) {
     details.push({ field: kind, message: `${kind} must be an array` });
@@ -114,6 +124,7 @@ function tags(value: unknown, kind: "stageTags" | "resultTags", details: ErrorDe
         winnerSeen ||= item.isWinnerTag;
       }
       result.rankingPoints = integer(item.rankingPoints, `${path}.rankingPoints`, details, 0, 100000);
+      if ("awardCoefficient" in item) result.awardCoefficient = coefficient(item.awardCoefficient, `${path}.awardCoefficient`, details);
     }
     return result;
   });

@@ -11,16 +11,20 @@ export type EventListItem = {
   participatingTeamCount: number; champion: EventChampion | null; createdAt: string; updatedAt: string;
 };
 export type EventStageTag = { id?: number; slug?: string; label: string; description?: string | null; sortOrder: number };
-export type EventResultTag = { id?: number; slug?: string; label: string; isWinnerTag: boolean; rankingPoints: number; sortOrder: number };
+export type EventResultTag = { id?: number; slug?: string; label: string; isWinnerTag: boolean; rankingPoints: number; awardCoefficient: number; sortOrder: number };
 export type EventParticipant = {
   teamId: number; teamSlug: string; teamName: string; teamArchivedAt: string | null;
   divisionId: number | null; divisionName: string | null; isEligible: boolean;
 };
+export type AwardCandidateStats = {
+  gamesPlayed: number; points: number; rebounds: number; assists: number;
+  fieldGoalPercentage: number | null; threePointPercentage: number | null; minutes: number; rating: number;
+};
 export type AwardCandidatePlayer = {
   playerId: number; playerSlug: string; playerName: string; number: number; position: PlayerPosition;
-  teamId: number; teamSlug: string; teamName: string;
+  teamId: number; teamSlug: string; teamName: string; stats: AwardCandidateStats;
 };
-export type EventTeamResult = { id: number; teamId: number; teamSlug: string; teamName: string; resultTagId: number; resultTagLabel: string; notes: string | null };
+export type EventTeamResult = { id: number; teamId: number; teamSlug: string; teamName: string; resultTagId: number; resultTagLabel: string; notes: string | null; awardCoefficient: number };
 export type EventPlayerAward = {
   id: number; awardType: PlayerAwardType; playerId: number; playerSlug: string; playerName: string;
   playerPosition: PlayerPosition; playerIsActive: boolean; teamId: number; teamSlug: string; teamName: string; notes: string | null;

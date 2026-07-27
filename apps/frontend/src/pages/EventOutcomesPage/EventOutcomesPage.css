@@ -65,6 +65,213 @@
   gap: 10px 18px;
 }
 
+/* Award Board */
+.event-outcomes-awards {
+  display: grid;
+  gap: 18px;
+}
+
+.award-board {
+  display: grid;
+  gap: 18px;
+}
+
+.award-group {
+  display: grid;
+  gap: 10px;
+}
+
+.award-group-header {
+  align-items: baseline;
+}
+
+.award-group-title {
+  color: var(--color-text-strong);
+  font-size: 0.9rem;
+  font-weight: 750;
+}
+
+.award-group-count {
+  color: var(--color-text-muted);
+  font-family: var(--font-family-data);
+  font-size: 0.72rem;
+}
+
+.award-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(224px, 1fr));
+  gap: 12px;
+}
+
+.award-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 78px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-interactive-card);
+  background: var(--color-surface-control);
+  text-align: left;
+}
+
+/* Filled slot: body spans the full card width; Remove is a corner icon so the stat line never gets squeezed. */
+.award-slot--filled {
+  display: block;
+}
+
+.award-slot--filled .award-slot-body {
+  width: 100%;
+}
+
+.award-slot--filled .award-slot-name {
+  padding-right: 24px;
+}
+
+.award-slot--empty {
+  width: 100%;
+  border-style: dashed;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font: inherit;
+}
+
+.award-slot--empty:hover:not(:disabled) {
+  border-color: var(--color-border-hover);
+  color: var(--color-text-soft);
+}
+
+.award-slot--empty:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.award-slot--empty[data-active] {
+  border-color: var(--color-action-primary-border);
+  color: var(--color-text-strong);
+}
+
+.award-slot-body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.award-slot-name {
+  color: var(--color-text-strong);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.award-slot-meta {
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+}
+
+.award-slot-stats {
+  color: var(--color-text-soft);
+  font-family: var(--font-family-data);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.award-slot-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-action-primary);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.award-slot-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+/* Inline focused selector */
+.award-selector {
+  display: grid;
+  gap: 14px;
+  margin-top: 6px;
+  padding: 16px;
+}
+
+.award-selector-header {
+  align-items: flex-start;
+}
+
+.award-selector-title {
+  color: var(--color-text-strong);
+}
+
+.award-selector-scope {
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: 0.76rem;
+}
+
+.award-selector-filters {
+  align-items: flex-end;
+}
+
+.award-recommended-toggle[data-active] {
+  border-color: var(--color-action-primary-border);
+  color: var(--color-action-primary);
+}
+
+.award-selector-table {
+  min-width: 780px;
+}
+
+.award-col-index {
+  width: 40px;
+  color: var(--color-text-muted);
+  font-family: var(--font-family-data);
+}
+
+.award-col-action {
+  width: 92px;
+  text-align: right;
+}
+
+.award-pos-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  padding: 2px 6px;
+  border: 1px solid var(--color-border-tag);
+  border-radius: var(--radius-chip);
+  background: var(--color-surface-tag);
+  font-family: var(--font-family-data);
+  font-size: 0.68rem;
+}
+
+.award-stat {
+  font-family: var(--font-family-data);
+  font-weight: 650;
+}
+
+.award-stat--points {
+  color: var(--color-stat-points);
+}
+
+.award-stat--rebounds {
+  color: var(--color-stat-rebounds);
+}
+
+.award-stat--assists {
+  color: var(--color-stat-assists);
+}
+
+.award-stat--rating {
+  color: var(--color-stat-rating);
+}
+
 @media (max-width: 760px) {
   .event-outcomes-header,
   .event-outcomes-actions {

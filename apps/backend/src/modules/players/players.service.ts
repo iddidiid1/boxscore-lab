@@ -55,6 +55,17 @@ async function eligibleAggregates(eventId?: number) {
   return aggregateRows(rows).filter((item) => activeIds.has(item.player.id));
 }
 
+export type PlayerStats = ReturnType<typeof stats>;
+export function zeroStats(): PlayerStats { return stats(zeroTotals()); }
+// Event-scoped per-player averages keyed by playerId; reuses the same aggregation as the player ranking.
+// Only players with match stats in the event appear — callers left-join against their own candidate set and fall back to zeroStats().
+export async function eventScopedPlayerStats(eventId: number): Promise<Map<number, PlayerStats>> {
+  const rows = await loadStatRows(eventId);
+  const map = new Map<number, PlayerStats>();
+  for (const item of aggregateRows(rows)) map.set(item.player.id, item.stats);
+  return map;
+}
+
 export async function listPlayers(query: PlayerListQuery) {
   const { event } = await resources(query.eventId, query.teamId);
   const available = !event || ((event.status === EventStatus.ONGOING || event.status === EventStatus.COMPLETED) && !event.archivedAt && !event.deletedAt);
