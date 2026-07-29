@@ -32,6 +32,12 @@
   --color-background-brand-ambient-upper: rgba(67, 242, 200, 0.08);
   --color-background-brand-ambient-lower: rgba(67, 242, 200, 0.03);
 
+  /* Landing Data Aurora + Court Telemetry */
+  --color-landing-ambient-primary: rgba(67, 242, 200, 0.34);
+  --color-landing-ambient-secondary: rgba(98, 206, 229, 0.23);
+  --color-landing-ambient-neutral: rgba(255, 255, 255, 0.09);
+  --color-landing-telemetry-secondary: #62cee5;
+
   /* Text */
   --color-text-strong: #ffffff;
   --color-text: #ffffff;

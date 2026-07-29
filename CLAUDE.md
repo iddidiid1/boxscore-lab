@@ -136,12 +136,14 @@ Full process is defined in `docs/WORKFLOW.md`. Summary:
 
 **Three mandatory approval gates** — AI must stop and wait for user confirmation:
 1. After 需求确认: user confirms §1 目标 + §2 范围 written into PRD files (not just conversation)
-2. After 设计文档: user approves both completed PRDs (Backend + Frontend) including any Schema changes
+2. After 设计文档: user approves the completed PRD(s) for the sides in scope (Backend and/or Frontend), including any Schema changes
 3. After 测试: user accepts the test report
 
-**Design documents** live in `docs/prd/`. Each feature produces two PRDs:
+**Design documents** live in `docs/prd/`. A feature produces a PRD only for each side it actually changes:
 - `[FeatureName]BackendPRD.md` — scope, business rules, schema changes, API spec, validation, error codes
 - `[FeatureName]FrontendPRD.md` — pages, components, API calls, UI specs
+
+Most features touch both ends and produce both PRDs. If a feature genuinely has no logic on one side (e.g. a pure-frontend page with no schema/API, or a backend-only change with no UI), produce only the relevant PRD — do not create an empty placeholder for the untouched side. The PRD in scope should state in §2 范围 that the other side is not involved.
 
 **General rules**:
 - Before major schema or architecture changes: draft PRD first and wait for approval

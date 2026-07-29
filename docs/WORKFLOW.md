@@ -14,16 +14,16 @@ This document defines the end-to-end development process for this project. All A
 
 ## Phase 1 — 需求确认 (Requirements)
 
-**Goal**: Agree on exact scope and write it into the PRD files before any technical design begins.
+**Goal**: Agree on exact scope and write it into the PRD file(s) before any technical design begins.
 
 **AI actions**:
-1. Ask clarifying questions about the feature (data model impact, edge cases, deletion behavior, whether computed stats are involved).
-2. Create `docs/prd/[FeatureName]BackendPRD.md` and `docs/prd/[FeatureName]FrontendPRD.md` with only **§1 目标** and **§2 范围** filled in. Leave all other sections as empty headings.
-3. Present the two scope sections to the user for confirmation.
+1. Ask clarifying questions about the feature (data model impact, edge cases, deletion behavior, whether computed stats are involved). Determine which sides the feature actually touches — backend, frontend, or both.
+2. Create a PRD for **each side the feature changes**: `docs/prd/[FeatureName]BackendPRD.md` and/or `docs/prd/[FeatureName]FrontendPRD.md`, with only **§1 目标** and **§2 范围** filled in. Leave all other sections as empty headings. Do not create a PRD for a side the feature does not touch — an empty placeholder PRD is not useful. When only one side is in scope, state in §2 范围 that the other side is not involved and why (e.g. no schema/API, or no UI).
+3. Present the completed scope section(s) to the user for confirmation.
 
-**Output**: PRD files exist on disk with §1 + §2 completed. All remaining sections are placeholders.
+**Output**: PRD file(s) exist on disk with §1 + §2 completed for each side in scope. All remaining sections are placeholders.
 
-**Decision point** — **[USER APPROVAL REQUIRED]**: User confirms §1 + §2 are correct before AI moves to Phase 2. This is the canonical record of agreed scope — not the conversation.
+**Decision point** — **[USER APPROVAL REQUIRED]**: User confirms §1 + §2 are correct (for each PRD in scope) before AI moves to Phase 2. This is the canonical record of agreed scope — not the conversation.
 
 **Key questions to always ask**:
 - Does this touch the Prisma schema?
@@ -35,14 +35,14 @@ This document defines the end-to-end development process for this project. All A
 
 ## Phase 2 — 设计文档 (Design Documents)
 
-**Goal**: Complete the PRD files with full technical detail. These files are the single source of truth for implementation.
+**Goal**: Complete the in-scope PRD file(s) with full technical detail. These files are the single source of truth for implementation.
 
-**AI actions**:
-1. Fill in all remaining sections of `docs/prd/[FeatureName]BackendPRD.md` (§3 业务规则 through §7 错误码).
-2. Fill in all remaining sections of `docs/prd/[FeatureName]FrontendPRD.md` (§3 组件变更 through §6 接口约定).
-3. Present the completed PRDs to the user.
+**AI actions** (only for the PRDs created in Phase 1):
+1. If a Backend PRD is in scope, fill in all remaining sections of `docs/prd/[FeatureName]BackendPRD.md` (§3 业务规则 through §7 错误码).
+2. If a Frontend PRD is in scope, fill in all remaining sections of `docs/prd/[FeatureName]FrontendPRD.md` (§3 组件变更 through §6 接口约定).
+3. Present the completed PRD(s) to the user.
 
-**Decision point** — **[USER APPROVAL REQUIRED]**: User reviews and approves both completed PRDs (including any Schema changes in Backend PRD §4). AI must not write implementation code until approval is given.
+**Decision point** — **[USER APPROVAL REQUIRED]**: User reviews and approves the completed PRD(s) (including any Schema changes in Backend PRD §4). AI must not write implementation code until approval is given.
 
 **Naming convention**: Use PascalCase feature name, e.g. `MatchEntryBackendPRD.md`, `MatchEntryFrontendPRD.md`.
 
@@ -191,7 +191,7 @@ Call out any contract assumptions between frontend and backend (field names, err
 | After Phase | What user approves | AI blocked until? |
 |-------------|-------------------|-------------------|
 | 1 — 需求确认 | Scope and feature list | Explicit "confirmed" or equivalent |
-| 2 — 设计文档 | Both PRD files (incl. Schema) | Explicit PRD approval |
+| 2 — 设计文档 | In-scope PRD file(s) (incl. Schema) | Explicit PRD approval |
 | 5 — 测试 | Test report / acceptance | User signs off |
 
 ---
@@ -200,6 +200,7 @@ Call out any contract assumptions between frontend and backend (field names, err
 
 - Location: `docs/prd/`
 - Naming: `[FeatureName]BackendPRD.md` and `[FeatureName]FrontendPRD.md`
+- Produce a PRD only for each side the feature actually changes. A feature that touches both ends produces both; a feature with no logic on one side (pure-frontend or backend-only) produces only the relevant PRD. Never create an empty placeholder PRD for an untouched side — the single PRD in scope declares in §2 范围 that the other side is not involved.
 - Once approved, PRDs are the authoritative spec — do not deviate without user discussion
 - PRDs are not deleted after implementation; they serve as historical record
 

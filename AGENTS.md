@@ -33,5 +33,6 @@ The MVP focuses on manual data entry, team/player/event/match management, and co
 
 ## Workflow
 - Before major schema or architecture changes, propose a short plan first.
+- When work is governed by a PRD, do not modify implementation code, schemas, or implementation-level CSS/design tokens until the user explicitly confirms that the PRD has passed all review and is fully approved. Before approval, limit changes to the PRD and related design documentation unless the user explicitly grants an exception.
 - For each task, summarize changed files and important decisions.
 - Avoid changing unrelated files.
