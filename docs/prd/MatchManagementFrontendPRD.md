@@ -23,7 +23,7 @@ composition.
 ### 2.1 In Scope
 
 - `MatchesPage`（`/matches`）：移除 mock Match 数据，接入真实列表 API；保留并接入 Event、Team、EventStageTag 筛选与分页；V0 始终不显示作废 Match 或 archived/deleted Event 下的 Match，也不提供查看这些历史 Match 的筛选或开关。
-- `MatchDetailPage`（`/matches/:id`）：移除 mock 详情数据，展示最终比分、Event、EventStageTag、参赛球队、球员 box score 与 Team Other Stats；支持进入编辑、作废及恢复操作。
+- `MatchDetailPage`（`/matches/:id`）：移除 mock 详情数据，展示最终比分、Event、EventStageTag、参赛球队、球员 box score 与 Team Other Stats；box score 末尾的 Team Total 行汇总各数值统计列（见 §5.2）；支持进入编辑、作废及恢复操作。
 - `CreateMatchPage`（`/matches/new`）：使用真实 Event、participant Team、EventStageTag 和 active roster 数据完成比赛录入；提交最终比赛记录，并展示字段级和业务级验证错误。
 - `EditMatchPage`（`/matches/:id/edit`）：加载真实 Match；允许修改比赛时间、EventStageTag 和统计数据；所属 Event 与参赛球队只读；保留历史 inactive Player 数据。
 - EventStageTag 为可选项；Match 表单只允许为 `ONGOING` 或 `COMPLETED` Event 录入，已归档或已删除 Event 不允许编辑或恢复。
@@ -112,7 +112,13 @@ composition.
 
 - **Route**: `/matches/:id`
 - **Layout**: 保留返回链接、score header 和双 Team box-score；显示 Event、StageTag（无则为 `—`）、playedAt。
-- **Stats**: 展示出场 Player 和 Other 行；FG%/3P% 使用 API 计算值，`null` 显示 `—`；rating 固定一位小数。
+- **Stats**: 展示出场 Player 行、始终存在的 Other 行与末尾的 Team Total 行；Player/Other 的 FG%/3P% 使用 API 计算值，`null` 显示 `—`；rating 固定一位小数。
+- **Team Total 行**: 汇总本队 box score 的数值统计列，数据全部来自当前 detail response（出场 Player 行 + Other 行），前端在渲染时聚合，不新增 API、后端计算或存储字段：
+  - PTS 直接使用 API `teams[n].score`（按后端规则等于该队全部出场 Player `points` 之和加 Other `points`），保持比分单一权威来源；
+  - REB、AST、FGM、FGA、3PM、3PA 为出场 Player 各自字段之和再加 Other 行同名字段；
+  - FG% 由汇总后的 `总FGM / 总FGA` 派生、3P% 由 `总3PM / 总3PA` 派生，均按现有百分比格式显示一位小数；分母为 `0` 时显示 `—`（与 Player/Other 行 `null` 百分比表现一致），不做简单平均或逐行求和；
+  - MIN、RATING 对球队汇总无统计意义，固定显示 `—`；
+  - POS 列显示 `—`，标签列显示 `Team Total`；沿用现有强总计视觉层级，不改动表格其他行、列定义、顺序或任何其他行为。
 - **正常 Match 操作**: 显示 Edit 和 Void。Void 使用 Mantine confirmation modal，确认成功后停留详情并切换为作废状态。
 - **作废 Match 状态**: 即使列表无入口，直接 URL 仍可访问；显示醒目的 “Voided” status indicator、作废时间和 Restore 操作；隐藏 Edit/Void，所有内容只读。
 - **不可见 Event 历史 Match**: Event 当前已 archived 或 deleted 时，Match 虽可通过直接 URL 查看，但详情作为历史只读视图，显示 Event 不可用原因并隐藏 Edit、Void、Restore；不得仅依据 `voidedAt` 将其当作可操作的正常 Match。
