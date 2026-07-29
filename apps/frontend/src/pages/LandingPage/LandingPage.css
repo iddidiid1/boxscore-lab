@@ -1,0 +1,338 @@
+/*
+ * Landing Page — layout, spacing, responsive behavior, and the local
+ * "Landing Data Aurora + Court Telemetry" motion sequence.
+ * Shared visual identity (color, font, button) lives in tokens / shared classes.
+ */
+
+.landing {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--layout-page-gutter);
+  overflow: hidden;
+  background: var(--color-canvas);
+}
+
+/* ---- Ambient aurora fields (edges) ---- */
+.landing__aurora {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 82% 14%, var(--color-landing-ambient-primary), transparent 46%),
+    radial-gradient(circle at 12% 86%, var(--color-landing-ambient-secondary), transparent 44%),
+    radial-gradient(circle at 50% 48%, var(--color-landing-ambient-neutral), transparent 40%);
+}
+
+/* ---- Court telemetry SVG ---- */
+.landing__court {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.landing__base {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.landing__hoop {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.landing__detail {
+  fill: none;
+  stroke: var(--color-border-subtle);
+  stroke-width: 1.4;
+}
+
+.landing__path {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.landing__path--active {
+  stroke: var(--color-action-primary);
+}
+
+/* Auxiliary trajectory differs by color AND line type (dashed). */
+.landing__path--aux {
+  stroke: var(--color-landing-telemetry-secondary);
+  stroke-dasharray: 5 7;
+}
+
+.landing__node {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.landing__node--primary {
+  fill: var(--color-action-primary);
+}
+
+.landing__node--secondary {
+  fill: var(--color-landing-telemetry-secondary);
+}
+
+.landing__node--target {
+  fill: none;
+  stroke: var(--color-action-primary);
+  stroke-width: 2;
+}
+
+.landing__label {
+  fill: var(--color-text-muted);
+  font-family: var(--font-family-data);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+
+/* Traveling collection dot + collection ripple — hidden unless motion is allowed. */
+.landing__pulse {
+  fill: none;
+  stroke: var(--color-action-primary);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 0.05 1;
+  opacity: 0;
+}
+
+.landing__pulse-ring {
+  fill: none;
+  stroke: var(--color-action-primary);
+  stroke-width: 2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Scan band — hidden unless motion is allowed. */
+.landing__scan {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 45%,
+    var(--color-landing-ambient-secondary) 50%,
+    transparent 55%
+  );
+}
+
+/* Continuous gradient that softens court + aurora behind the central copy. */
+.landing__fade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 62% 56% at 50% 50%,
+    var(--color-canvas),
+    transparent 72%
+  );
+}
+
+/* ---- Brand ---- */
+.landing__brand {
+  position: absolute;
+  top: var(--layout-page-gutter);
+  left: var(--layout-page-gutter);
+  z-index: 2;
+}
+
+.landing__brand-logo {
+  display: block;
+  height: 40px;
+  width: auto;
+}
+
+/* ---- Central content column ---- */
+.landing__content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  max-width: 640px;
+  text-align: center;
+}
+
+.landing__title {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-family-display);
+  font-weight: 400;
+  line-height: 0.98;
+  font-size: clamp(48px, 9vw, 112px);
+  letter-spacing: 0.01em;
+  color: var(--color-text);
+}
+
+.landing__description {
+  margin: 0;
+  max-width: 34ch;
+  font-family: var(--font-family-body);
+  font-size: clamp(15px, 2.2vw, 19px);
+  color: var(--color-text-soft);
+}
+
+.landing__cta {
+  margin-top: 8px;
+  padding-inline: 40px;
+}
+
+/* ===========================================================================
+ * Motion — one-time assembly entrance + restrained persistent background life.
+ * Default (above) is already the complete static end state, so Reduced Motion
+ * users simply keep it. All motion is opt-in via no-preference.
+ * ======================================================================== */
+
+@keyframes landing-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes landing-pop {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes landing-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes landing-travel {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes landing-ring {
+  0% { transform: scale(0.6); opacity: 0.7; }
+  70% { opacity: 0; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+@keyframes landing-drift {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-10px, 7px); }
+}
+
+@keyframes landing-aurora {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(2%, -1.5%, 0) scale(1.05); }
+}
+
+@keyframes landing-scan {
+  0% { transform: translateX(-60%); opacity: 0; }
+  15% { opacity: 0.45; }
+  85% { opacity: 0.45; }
+  100% { transform: translateX(60%); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Entrance — drawn court lines (stroke reveal via normalized pathLength). */
+  .landing__base {
+    stroke-dasharray: 1;
+    animation: landing-draw var(--duration-slow) var(--easing-functional) both;
+  }
+  .landing__hoop {
+    stroke-dasharray: 1;
+    animation: landing-draw var(--duration-slow) var(--easing-functional) 120ms both;
+  }
+  .landing__detail {
+    stroke-dasharray: 1;
+    animation: landing-draw var(--duration-standard) var(--easing-functional) 200ms both;
+  }
+  .landing__path--aux {
+    animation: landing-draw var(--duration-slow) var(--easing-functional) 320ms both;
+  }
+  .landing__path--active {
+    animation: landing-draw var(--duration-slow) var(--easing-functional) 360ms both;
+  }
+
+  /* Entrance — nodes assemble. */
+  .landing__node--primary {
+    animation: landing-pop var(--duration-standard) var(--easing-functional) 460ms both;
+  }
+  .landing__node--secondary {
+    animation: landing-pop var(--duration-standard) var(--easing-functional) 520ms both;
+  }
+  .landing__node--target {
+    animation: landing-pop var(--duration-standard) var(--easing-functional) 560ms both;
+  }
+  .landing__label {
+    animation: landing-rise var(--duration-standard) var(--easing-functional) 600ms both;
+  }
+
+  /* Entrance — content: brand -> title -> description -> CTA. */
+  .landing__brand {
+    animation: landing-rise var(--duration-standard) var(--easing-functional) 560ms both;
+  }
+  .landing__title {
+    animation: landing-rise var(--duration-slow) var(--easing-functional) 640ms both;
+  }
+  .landing__description {
+    animation: landing-rise var(--duration-slow) var(--easing-functional) 720ms both;
+  }
+  .landing__cta {
+    animation: landing-rise var(--duration-slow) var(--easing-functional) 780ms both;
+  }
+
+  /* Persistent life — begins after the entrance settles (~1s+). */
+  .landing__court-scene {
+    animation: landing-drift 20s ease-in-out 1.2s infinite alternate;
+  }
+  .landing__aurora {
+    animation: landing-aurora 24s ease-in-out 1.2s infinite alternate;
+  }
+  .landing__scan {
+    animation: landing-scan 9s linear 1.6s infinite;
+  }
+  .landing__pulse {
+    opacity: 1;
+    animation: landing-travel 3.4s linear 2s infinite;
+  }
+  .landing__pulse-ring {
+    animation: landing-ring 3.4s ease-out 2s infinite;
+  }
+}
+
+/* ---- Mobile: keep brand + centered copy; soften/simplify telemetry ---- */
+@media (max-width: 760px) {
+  .landing {
+    padding: var(--layout-page-gutter-mobile);
+  }
+  .landing__brand {
+    top: var(--layout-page-gutter-mobile);
+    left: var(--layout-page-gutter-mobile);
+  }
+  .landing__brand-logo {
+    height: 32px;
+  }
+  .landing__content {
+    gap: 18px;
+  }
+  .landing__court {
+    opacity: 0.72;
+  }
+  .landing__label {
+    display: none;
+  }
+}

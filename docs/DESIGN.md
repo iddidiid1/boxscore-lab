@@ -77,6 +77,18 @@ ambient layers stay stable behind scrolling content and remain visible through
 the transparent Main Content Shell. Fall back to the flat Canvas when layered
 backgrounds or transparency are reduced.
 
+The Landing Page may use the named **Landing Data Aurora + Court Telemetry**
+exception. It keeps the Canvas foundation but permits a stronger spatial Mint
+field, a secondary Cyan field, and a neutral center field behind cropped court
+geometry. The active telemetry path continues to use Brand as the precise
+primary signal. Auxiliary telemetry paths and nodes use the dedicated
+`--color-landing-telemetry-secondary` role; they must not borrow Assist-stat or
+Event Tier tokens merely because those roles currently share the same Cyan
+value. The three Landing ambient fields likewise use dedicated
+`--color-landing-ambient-primary`, `--color-landing-ambient-secondary`, and
+`--color-landing-ambient-neutral` tokens. This exception does not alter the
+restrained global application background.
+
 ### 2.3 Typography
 
 - **Anton** — functional page titles, scores, leader values, and editorial
@@ -401,6 +413,7 @@ The following effects are allowed only in their named scope:
 | Championship Gold | Winner, Champion, and MVP meaning |
 | Operational Neutral | Match-statistics Other row |
 | Neutral + Brand Ambient | Global content Canvas |
+| Landing Data Aurora + Court Telemetry | Landing Page only |
 | Open Section/Open Content | Approved hierarchy and feedback exceptions |
 
 Pattern-local effects do not graduate into global tokens without repeated real

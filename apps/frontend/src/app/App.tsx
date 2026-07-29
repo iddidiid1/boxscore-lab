@@ -9,6 +9,7 @@ import { EventDetailPage } from "../pages/EventDetailPage";
 import { EventFormPage } from "../pages/EventFormPage";
 import { EventOutcomesPage } from "../pages/EventOutcomesPage";
 import { ManageTeamPage } from "../pages/ManageTeamPage";
+import { LandingPage } from "../pages/LandingPage";
 import { MatchDetailPage } from "../pages/MatchDetailPage";
 import { PlayerDetailPage } from "../pages/PlayerDetailPage";
 import { TeamDetailPage } from "../pages/TeamDetailPage";
@@ -67,6 +68,13 @@ function AppContent() {
     window.history.pushState({}, "", nextPath);
     setPathname(nextPath);
     setActivePage(pageKey);
+  }
+
+  // Root path is the standalone Landing Page — rendered outside the app-shell
+  // (no Sidebar grid). "Enter" reuses the normal navigation into /teams.
+  const isLandingPage = pathname === "/" || pathname === "";
+  if (isLandingPage) {
+    return <LandingPage onEnter={() => handleNavigate("teams")} />;
   }
 
   return (
