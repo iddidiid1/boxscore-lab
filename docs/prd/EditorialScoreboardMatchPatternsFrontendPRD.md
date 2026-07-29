@@ -285,7 +285,7 @@ M5 不改变现有请求：
     RATING；
   - Player row hover 使用 M2 规则，inactive 文案保持；
   - Other row 使用 Operational Neutral，MIN/RATING 为 `—`；
-  - Team Total row 使用强总计层级和 API score；
+  - Team Total row 使用强总计层级；PTS 使用 API score，其余数值列的汇总与 FG%/3P% 派生规则见 `MatchManagementFrontendPRD.md` §5.2；
   - dense table 在 Data Bay 内横向滚动，不压缩输入/数据到不可读。
 - **States**：
   - loading 使用 hero + 双 Data Bay shape；
@@ -367,8 +367,10 @@ M5 不改变现有请求：
    - Winner 只由两个 score 数值比较；equal 不推断 winner。
 3. detail 的 HOME/AWAY 使用 `teams[].role` 定位，不依赖数组偶然顺序、Team 名称或
    score；视觉上始终 HOME 在前、AWAY 在后。
-4. `MatchDetailTeam.score` 同时作为 Arena score 与对应 Team Total；Player rows 和
-   Other row 继续使用 detail response，不从 DOM 或格式化字符串重算。
+4. `MatchDetailTeam.score` 同时作为 Arena score 与 Team Total 行的 PTS；Team Total 其余
+   数值列由 detail response 的 Player rows 与 Other row 在渲染时聚合派生（见
+   `MatchManagementFrontendPRD.md` §5.2）。Player rows 和 Other row 本身继续使用
+   detail response，不从 DOM 或格式化字符串重算。
 5. `stageTag = null` 只映射为列表省略与详情 `—`；Create/Edit 未选择时继续提交
    `stageTagId: null`。
 6. Create/Edit payload 的 `teams` 继续是 HOME/AWAY 两项完整快照。未 appeared Player

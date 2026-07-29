@@ -10,7 +10,16 @@ type Props = {
 };
 const percent = (value: number | null) => value === null ? "—" : `${value.toFixed(1)}%`;
 
+type SummableStat = "rebounds" | "assists" | "fieldGoalsMade" | "fieldGoalsAttempted" | "threePointersMade" | "threePointersAttempted";
+
 export function MatchBoxScoreTable({ otherStats, players, score, teamColor, title }: Props) {
+  const total = (key: SummableStat) => players.reduce((sum, player) => sum + player[key], 0) + otherStats[key];
+  const totalFieldGoalsMade = total("fieldGoalsMade");
+  const totalFieldGoalsAttempted = total("fieldGoalsAttempted");
+  const totalThreePointersMade = total("threePointersMade");
+  const totalThreePointersAttempted = total("threePointersAttempted");
+  const totalFieldGoalPercentage = totalFieldGoalsAttempted === 0 ? null : (totalFieldGoalsMade / totalFieldGoalsAttempted) * 100;
+  const totalThreePointPercentage = totalThreePointersAttempted === 0 ? null : (totalThreePointersMade / totalThreePointersAttempted) * 100;
   return (
     <Box className="match-box-score-card app-data-bay">
       <Title className="match-box-score-title" order={2}><span aria-hidden="true" className="match-box-score-title-bar" style={{ backgroundColor: teamColor ?? undefined }} /><span>{title}</span></Title>
@@ -23,10 +32,7 @@ export function MatchBoxScoreTable({ otherStats, players, score, teamColor, titl
             </Table.Tr>)}
             <Table.Tr className="match-box-score-other-row app-data-row--operational"><Table.Td>—</Table.Td><Table.Td>Other</Table.Td><Table.Td>{otherStats.points}</Table.Td><Table.Td>{otherStats.rebounds}</Table.Td><Table.Td>{otherStats.assists}</Table.Td><Table.Td>{otherStats.fieldGoalsMade}</Table.Td><Table.Td>{otherStats.fieldGoalsAttempted}</Table.Td><Table.Td>{percent(otherStats.fieldGoalPercentage)}</Table.Td><Table.Td>{otherStats.threePointersMade}</Table.Td><Table.Td>{otherStats.threePointersAttempted}</Table.Td><Table.Td>{percent(otherStats.threePointPercentage)}</Table.Td><Table.Td>—</Table.Td><Table.Td>—</Table.Td></Table.Tr>
             <Table.Tr className="match-box-score-total-row">
-              <Table.Td>—</Table.Td>
-              <Table.Td>Team Total</Table.Td>
-              <Table.Td>{score}</Table.Td>
-              {Array.from({ length: 10 }, (_, index) => <Table.Td key={index}>—</Table.Td>)}
+              <Table.Td>—</Table.Td><Table.Td>Team Total</Table.Td><Table.Td>{score}</Table.Td><Table.Td>{total("rebounds")}</Table.Td><Table.Td>{total("assists")}</Table.Td><Table.Td>{totalFieldGoalsMade}</Table.Td><Table.Td>{totalFieldGoalsAttempted}</Table.Td><Table.Td>{percent(totalFieldGoalPercentage)}</Table.Td><Table.Td>{totalThreePointersMade}</Table.Td><Table.Td>{totalThreePointersAttempted}</Table.Td><Table.Td>{percent(totalThreePointPercentage)}</Table.Td><Table.Td>—</Table.Td><Table.Td>—</Table.Td>
             </Table.Tr>
           </Table.Tbody>
         </Table>
