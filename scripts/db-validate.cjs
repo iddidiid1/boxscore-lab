@@ -3,7 +3,7 @@
 //   node scripts/db-validate.cjs                 -> validate the active database
 //   node scripts/db-validate.cjs <file>          -> validate a specific file (e.g. a backup)
 //
-// Runs PRAGMA integrity_check and PRAGMA foreign_key_check. Exits non-zero on any problem.
+// Checks SQLite integrity, foreign keys, migration state and player images.
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -32,7 +32,7 @@ async function main() {
   }
 
   if (result.ok) {
-    console.log(`[db:validate] OK — ${target} passed integrity_check and foreign_key_check.`);
+    console.log(`[db:validate] OK — ${target} passed database and applicable image checks.`);
   } else {
     console.error(`[db:validate] FAILED — ${target} has problems:`);
     for (const problem of result.problems) console.error(`  - ${problem}`);

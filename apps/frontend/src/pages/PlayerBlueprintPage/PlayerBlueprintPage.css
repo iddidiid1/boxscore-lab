@@ -1,0 +1,184 @@
+.blueprint-page {
+  container: blueprint / inline-size;
+  min-width: 0;
+}
+
+.appearance-identity {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.appearance-identity p,
+.appearance-hint {
+  margin: 0;
+  color: var(--color-text-soft);
+  font-family: var(--font-family-data);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.appearance-identity span {
+  color: var(--color-text-muted);
+  margin-inline: var(--space-2);
+}
+
+.appearance-identity strong {
+  margin-right: var(--space-2);
+  color: var(--color-brand);
+}
+
+.appearance-identity .page-title {
+  margin-top: var(--space-2);
+  font-size: clamp(2rem, 6cqi, 3rem);
+}
+
+.appearance-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.appearance-slot {
+  overflow: hidden;
+}
+
+.appearance-frame {
+  display: grid;
+  place-items: center;
+  grid-template: 100% / 100%;
+  height: clamp(320px, 55vh, 650px);
+  background: var(--color-surface-inset);
+}
+
+.appearance-add,
+.appearance-view {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--space-3);
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--color-text-soft);
+}
+
+.appearance-add {
+  border: 1px dashed var(--color-border-control-strong);
+  border-radius: var(--radius-interactive);
+}
+
+.appearance-add:hover,
+.appearance-view:hover {
+  color: var(--color-action-primary);
+  background: var(--color-hover-surface);
+}
+
+.appearance-add:focus-visible,
+.appearance-view:focus-visible {
+  outline-offset: -4px;
+}
+
+.appearance-view {
+  cursor: zoom-in;
+  grid-template: 100% / 100%;
+}
+
+.appearance-view img,
+.appearance-viewport img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: block;
+  object-fit: contain;
+}
+
+.appearance-view svg {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  padding: var(--space-2);
+  box-sizing: content-box;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-glass);
+}
+
+.appearance-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) 18px;
+}
+
+.appearance-caption h2,
+.appearance-viewer-title {
+  font-family: var(--font-family-heading);
+  font-weight: 700;
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+
+.appearance-caption p {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.appearance-image-error {
+  text-align: center;
+}
+
+.appearance-image-error p {
+  margin-bottom: var(--space-2);
+}
+
+.appearance-notice,
+.appearance-feedback {
+  color: var(--color-text-soft);
+}
+
+.appearance-feedback {
+  margin: 0 18px var(--space-4);
+  font-size: 0.9rem;
+}
+
+.appearance-feedback[role="alert"],
+#appearance-error-page {
+  color: var(--color-danger);
+}
+
+.appearance-viewer .appearance-viewer-header {
+  background: transparent;
+  min-height: var(--control-height-large);
+}
+
+.appearance-viewport {
+  height: 68vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--color-surface-inset);
+}
+
+.appearance-viewport img[data-zoom="true"] {
+  width: 200%;
+  height: 200%;
+  max-width: none;
+}
+
+@container blueprint (width < 780px) {
+  .appearance-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .appearance-frame {
+    height: min(118cqi, 55vh, 540px);
+  }
+}

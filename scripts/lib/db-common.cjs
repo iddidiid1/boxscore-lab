@@ -1,5 +1,5 @@
 // Shared helpers for database backup/restore/validate scripts.
-// Zero external dependencies beyond @prisma/client (already a project dependency).
+// Image decoding is loaded only when checking a database.
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -80,6 +80,46 @@ async function vacuumInto(prisma, targetAbs) {
   await prisma.$executeRawUnsafe(`VACUUM INTO '${sqlPath}'`);
 }
 
+async function checkAppearanceImages(prisma, problems) {
+  const { appearanceSchema, slots, MAX_IMAGE_BYTES, inspectImage } = require("./player-appearance.cjs");
+  if (await appearanceSchema(prisma) === "legacy") {
+    console.warn("[db] Pre-appearance database. After restoring, run pnpm app:init before starting the app.");
+    return;
+  }
+  const duplicates = await prisma.$queryRaw`
+    SELECT playerId, slot FROM PlayerAppearanceImage GROUP BY playerId, slot HAVING COUNT(*) > 1`;
+  for (const row of duplicates) {
+    problems.push(`Player ${row.playerId}, ${row.slot}: duplicate image slot.`);
+  }
+
+  // Bound memory even when the backup contains thousands of large images.
+  let cursor = null;
+  while (true) {
+    const rows = await prisma.$queryRaw`
+      SELECT i.id, i.playerId, i.slot, i.mimeType, typeof(i.data) AS storage,
+             length(i.data) AS size, p.id AS owner
+      FROM PlayerAppearanceImage i LEFT JOIN Player p ON p.id = i.playerId
+      WHERE ${cursor} IS NULL OR i.id > ${cursor} ORDER BY i.id LIMIT 100`;
+    if (!rows.length) break;
+    for (const row of rows) {
+      const label = `Player ${row.playerId}, ${row.slot}`;
+      if (row.id <= 0 || row.id > 2147483647) problems.push(`${label}: invalid image ID.`);
+      if (row.owner === null) problems.push(`${label}: player not found.`);
+      if (!slots.includes(row.slot)) problems.push(`${label}: invalid image slot.`);
+      if (row.storage !== "blob" || row.size < 1 || row.size > MAX_IMAGE_BYTES) {
+        problems.push(`${label}: invalid image size or storage type.`);
+        continue;
+      }
+      const [image] = await prisma.$queryRaw`SELECT data FROM PlayerAppearanceImage WHERE id = ${row.id}`;
+      const result = await inspectImage(image?.data, row.mimeType);
+      if (result.error || result.mimeType !== row.mimeType) {
+        problems.push(`${label}: ${result.error || "Incorrect image type."}`);
+      }
+    }
+    cursor = rows[rows.length - 1].id;
+  }
+}
+
 // Returns { ok: boolean, problems: string[] }.
 async function integrityCheck(prisma) {
   const problems = [];
@@ -88,8 +128,9 @@ async function integrityCheck(prisma) {
   if (!(rows.length === 1 && rows[0] === "ok")) problems.push(...rows.map((row) => `integrity_check: ${row}`));
   const fkRows = await prisma.$queryRawUnsafe("PRAGMA foreign_key_check");
   if (Array.isArray(fkRows) && fkRows.length) {
-    for (const row of fkRows) problems.push(`foreign_key_check: ${JSON.stringify(row)}`);
+    for (const row of fkRows) problems.push(`foreign_key_check: ${row.table} row ${row.rowid} -> ${row.parent}`);
   }
+  if (rows.length === 1 && rows[0] === "ok") await checkAppearanceImages(prisma, problems);
   return { ok: problems.length === 0, problems };
 }
 
