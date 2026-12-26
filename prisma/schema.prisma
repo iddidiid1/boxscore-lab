@@ -121,11 +121,25 @@ model Player {
   team      Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
   matchStats MatchPlayerStat[]
   eventAwards EventPlayerAward[]
+  appearanceImages PlayerAppearanceImage[]
 
   @@index([teamId])
   @@index([position])
   @@index([isActive])
   @@index([teamId, number, isActive])
+}
+
+model PlayerAppearanceImage {
+  id        Int      @id @default(autoincrement())
+  playerId  Int
+  slot      String
+  mimeType  String
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Restrict)
+
+  @@unique([playerId, slot])
 }
 
 model Event {

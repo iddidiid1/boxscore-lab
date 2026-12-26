@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Player Appearance · BoxScore Lab</title>
+<link rel="stylesheet" href="../../apps/frontend/src/styles/variables.css">
+<link rel="stylesheet" href="../../apps/frontend/src/styles/primitives.css">
+<link rel="stylesheet" href="../../apps/frontend/src/pages/PlayerDetailPage/PlayerDetailPage.css">
+<link rel="stylesheet" href="preview.css">
+</head>
+<body>
+<header><div class="wrap line">
+  <strong class="brand"><i>///</i> BOXSCORE LAB</strong>
+  <div class="group"><span class="label">Preview</span><button id="compare">Show previous layout</button><button id="empty">Empty state</button><button id="reset">Reset sample</button></div>
+</div></header>
+<main class="wrap">
+<section id="detail" class="split">
+  <div class="line top"><span class="label">Players &nbsp; / &nbsp; Player detail</span><button class="accent" id="open">Player Blueprint ↗</button></div>
+  <div class="player-detail-hero">
+    <div id="portrait"></div>
+    <article class="player-profile-card app-surface app-surface--data">
+      <div class="player-profile-header">
+        <div class="player-number-masthead">
+          <span class="player-number-echo" aria-hidden="true">#14</span><span class="player-number">#14</span>
+          <div class="player-profile-content"><h1>Malik Ellis</h1>
+          <div class="player-profile-facts"><div><span class="label">Team</span><p class="player-profile-fact-value">Harbor Kings</p></div>
+          <div><span class="label">Position</span><p class="player-profile-fact-value">SG</p></div></div></div>
+        </div>
+      </div>
+      <div class="player-awards-section"><h2>Awards</h2>
+        <div class="honor" id="award"><b>★</b><div><strong>All-Event First Team</strong><p>Harbor Classic &nbsp; · &nbsp; Harbor Kings</p></div></div>
+        <p id="noAward" class="player-performance-helper" hidden>No awards for this event.</p>
+      </div>
+    </article>
+    <article class="app-surface app-surface--data player-performance-card">
+      <h2>Performance Profile</h2><p class="player-performance-helper">Relative to the leader in the current statistics scope.</p>
+      <div class="player-performance-bars" id="bars"></div>
+    </article>
+  </div>
+  <div class="scope">
+    <label for="event" class="label">Event</label>
+    <select id="event"><option value="">Overall</option><option>Harbor Classic</option><option>Metro Cup</option></select>
+  </div>
+  <div class="stats app-surface app-surface--summary" id="stats"></div>
+  <section class="history">
+    <h2>Match History</h2>
+    <div class="app-table-wrap" tabindex="0" role="region" aria-label="Match history">
+      <table class="player-match-table app-data-table">
+        <thead><tr><th>Match / Opponent</th><th>Date</th><th>Event</th><th>Points</th><th>Rebounds</th><th>Assists</th><th>FG%</th><th>3PT%</th><th>Min</th><th>Rating</th></tr></thead>
+        <tbody id="games"></tbody>
+      </table>
+    </div>
+  </section>
+</section>
+<section id="blueprint" hidden>
+  <div class="line top"><button id="back">← Player detail</button><span class="label">Player Blueprint</span></div>
+  <div class="line heading">
+    <div><p class="who"><b>#14</b> &nbsp; Malik Ellis &nbsp; / &nbsp; Harbor Kings &nbsp; / &nbsp; SG</p><h1>Appearance</h1></div>
+    <div class="group"><button id="cancel" hidden>Cancel</button><button id="edit" class="accent">Edit images</button></div>
+  </div>
+  <div class="gallery" id="gallery"></div>
+  <p id="hint" hidden>PNG, JPEG or WebP · Up to 10 MB each. Changes apply to this preview only.</p>
+</section>
+<p role="status" id="message"></p>
+<footer>Design preview · Sample player · Changes reset on reload</footer>
+</main>
+<dialog id="viewer" aria-labelledby="title">
+  <div class="line"><h2 id="title"></h2><div class="group"><button id="zoom">Zoom in</button><button id="close">Close ×</button></div></div>
+  <div id="viewport"><div id="original"></div></div>
+</dialog>
+<input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<script src="preview.js"></script>
+</body></html>

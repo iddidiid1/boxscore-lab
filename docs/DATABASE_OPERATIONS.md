@@ -47,6 +47,25 @@ pending migrations and re-upserts divisions, keeping all existing records.
 > A new checkout can go from zero to a usable empty database with: `cp .env.example .env` then
 > `pnpm install` then `pnpm app:init`.
 
+## Player appearance images
+
+Each player can have one portrait and one full-body reference. The original PNG, JPEG or
+WebP bytes live in `PlayerAppearanceImage` inside the active SQLite file. Each image can
+use up to 10 MiB (10,485,760 bytes). A database backup includes both the images and their
+player links. You can move the backup to a new machine without copying the source pictures.
+
+Install workspace dependencies with `pnpm install` on each machine. The API and the database
+tools share the same `sharp` decoder. Before upgrading an existing database, stop the app,
+confirm `DATABASE_URL`, run `pnpm db:backup` and validate the resulting file with
+`pnpm db:validate backups/<file>.db`. Run `pnpm app:init` to apply the migration, then
+`pnpm db:validate`. Existing players begin with both image slots empty. If Prisma generation
+was skipped, stop processes using the client and run `pnpm db:generate` before startup.
+
+Allow space for full copies. At the upload limit, 100 players with two pictures each add
+about 1.95 GiB of image data to each snapshot. Ten automatic snapshots can hold about
+19.5 GiB of images in addition to the live database, manual backups and other records.
+Removing or replacing a picture leaves previous backups intact.
+
 ## Backup
 
     pnpm db:backup
@@ -81,7 +100,10 @@ pending migrations and re-upserts divisions, keeping all existing records.
     pnpm db:validate                 # validate the active database
     pnpm db:validate <file>          # validate a specific file, e.g. a backup
 
-Runs `PRAGMA integrity_check` and `PRAGMA foreign_key_check`. Exits non-zero if any problem is found.
+Checks SQLite integrity, foreign keys and migration history. For databases with the appearance
+migration, validation also checks image ownership, duplicate slots, size, format and decoding.
+Images are read one at a time. A failed check exits non-zero. Use the reported player ID and
+slot to locate the affected picture. A valid older backup produces an upgrade notice.
 
 ## Restore
 
@@ -107,6 +129,8 @@ Safety behavior:
 2. Pick a backup: list `backups/` and choose one; optionally verify it with `pnpm db:validate <file>`.
 3. Dry run: `pnpm db:restore backups/<chosen>.db`.
 4. If the plan is correct: `pnpm db:restore backups/<chosen>.db --yes`.
-5. Validate the result: `pnpm db:validate`.
-6. Start the app and confirm teams, events, matches, and statistics load.
+5. If the backup predates player appearance, run `pnpm app:init` on the restored copy.
+   Run `pnpm db:validate` before starting the app. An incomplete migration or a missing image
+   table after migration fails the restore preflight.
+6. Start the app and confirm teams, events, matches, statistics and saved images load.
 7. If the restore was wrong, restore again from the `pre-restore-*.db` snapshot created in step 4.

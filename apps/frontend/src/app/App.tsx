@@ -1,5 +1,6 @@
 import { Box } from "@mantine/core";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { readPlayerSlug } from "../features/players";
 import { AppProviders } from "./providers";
 import { appPages, type PageKey } from "./router";
 import { CreateMatchPage } from "../pages/CreateMatchPage";
@@ -12,6 +13,7 @@ import { ManageTeamPage } from "../pages/ManageTeamPage";
 import { LandingPage } from "../pages/LandingPage";
 import { MatchDetailPage } from "../pages/MatchDetailPage";
 import { PlayerDetailPage } from "../pages/PlayerDetailPage";
+import { PlayerBlueprintPage } from "../pages/PlayerBlueprintPage/PlayerBlueprintPage";
 import { TeamDetailPage } from "../pages/TeamDetailPage";
 import { Sidebar } from "../shared/components/navigation";
 import "../shared/components/action-buttons.css";
@@ -31,6 +33,7 @@ function AppContent() {
     getPageKeyFromPath(window.location.pathname)
   );
   const [pathname, setPathname] = useState(window.location.pathname);
+  const blueprintNavigation = useRef<((href: string) => void) | null>(null);
 
   const page = useMemo(
     () => appPages.find((item) => item.key === activePage) ?? appPages[0],
@@ -46,6 +49,7 @@ function AppContent() {
   const isManageTeamPage = /^\/teams\/[^/]+\/manage\/?$/.test(pathname);
   const isTeamDetailPage = pathname.startsWith("/teams/") && !isManageTeamPage && !isCreateTeamPage;
   const isPlayerDetailPage = /^\/players\/[^/]+\/?$/.test(pathname);
+  const isBlueprint = /^\/players\/[^/]+\/blueprint\/?$/.test(pathname);
   const eventDetailMatch = pathname.match(/^\/events\/([^/]+)\/?$/);
   const matchDetailMatch = pathname.match(/^\/matches\/([^/]+)\/?$/);
 
@@ -64,6 +68,11 @@ function AppContent() {
 
   function handleNavigate(pageKey: PageKey) {
     const nextPath = `/${pageKey}`;
+    if (isBlueprint) {
+      if (blueprintNavigation.current) blueprintNavigation.current(nextPath);
+      else window.location.assign(nextPath);
+      return;
+    }
 
     window.history.pushState({}, "", nextPath);
     setPathname(nextPath);
@@ -98,8 +107,10 @@ function AppContent() {
           <ManageTeamPage />
         ) : isTeamDetailPage ? (
           <TeamDetailPage />
+        ) : isBlueprint ? (
+          <PlayerBlueprintPage key={pathname} slug={readPlayerSlug(pathname)} navigation={blueprintNavigation} />
         ) : isPlayerDetailPage ? (
-          <PlayerDetailPage />
+          <PlayerDetailPage key={pathname} slug={readPlayerSlug(pathname)} />
         ) : eventDetailMatch ? (
           <EventDetailPage eventId={eventDetailMatch[1]} />
         ) : matchDetailMatch ? (

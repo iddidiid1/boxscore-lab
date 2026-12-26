@@ -22,7 +22,8 @@
     "seed": "node prisma/seed.cjs"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.3"
+    "@prisma/client": "^6.19.3",
+    "sharp": "0.34.5"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
